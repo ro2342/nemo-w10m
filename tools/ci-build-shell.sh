@@ -114,10 +114,10 @@ echo "=== mozglue import library ==="
 # Every mozglue symbol the bootstrap imports, as the compiler mangled it --
 # each must be exported by the mozglue.dll we ship, or the link would bind to
 # nothing and the phone would refuse the executable.
-"$LLVM/llvm-nm.exe" -u "$OBJ/engine_gecko_bootstrap.obj" | awk '{print $NF}' \
+"$LLVM/llvm-nm.exe" -u "$(w "$OBJ/engine_gecko_bootstrap.obj")" | awk '{print $NF}' \
   | grep '^__imp_' | sed 's/^__imp_//' | sort -u > "$OBJ/mozglue-imports.txt"
 cat "$OBJ/mozglue-imports.txt" | sed 's/^/    import /'
-"$LLVM/llvm-readobj.exe" --coff-exports "$STAGE/mozglue.dll" \
+"$LLVM/llvm-readobj.exe" --coff-exports "$(w "$STAGE/mozglue.dll")" \
   | sed -n 's/^ *Name: //p' | sort -u > "$OBJ/mozglue-exports.txt"
 { echo "LIBRARY mozglue.dll"; echo "EXPORTS"; } > "$OBJ/mozglue.def"
 while read -r sym; do
