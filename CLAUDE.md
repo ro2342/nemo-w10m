@@ -36,6 +36,10 @@ grandes, e sem o peso da interface desktop do Firefox.
 - Ícones: `client/AcornIcons.h` (Acorn do Fenix, MPL-2.0). Pra adicionar ícone: baixar
   `mozac_ic_<nome>_24.xml` do repo mozilla-firefox/firefox e converter `pathData` (prefixo F0 se evenOdd).
 - Textos da interface em pt-BR.
+- Telas nativas: barra, editor de endereço, menu ⋮, abas, favoritos/histórico, home, Configurações,
+  Extensões (AMO API v5), diálogo/toast. Prefs do Nemo em `nemo/prefs/*.js` (concatenadas em `0-nemo.js`).
+- `browser.xhtml` NÃO pode ser removido: abas e WebExtensions dependem dele. Ele fica escondido
+  (`[nemo-native]` em `nemo/chrome/fenix.css`), com a `#nav-bar` em 1px como âncora de pop-ups.
 - Branches `dev/**` compilam no CI sem release; release só em `master`.
 
 ## Diretriz principal do fork

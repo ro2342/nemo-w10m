@@ -2,9 +2,8 @@
 
 ## Estado atual
 
-**Interface nativa estilo Firefox for Android (XAML)** — 1ª versão compilada, ainda não testada no 950 XL.
-Rod confirmou que a versão só-CSS (v155.0.1.8/9) abre no aparelho e "melhorou muito", mas pediu a MESMA
-interface do Android → escolheu **nativo em XAML** com tema **seguindo o celular**.
+Interface nativa estilo Fenix **aprovada pelo Rod** ("tá muito melhor"). Rodada 2 publicada (não testada no
+aparelho): página inicial do Fenix, Configurações e Extensões nativas, idioma do celular, motor enxuto.
 
 ## Próximos passos
 
@@ -15,11 +14,11 @@ Estratégia de build decidida: **GitHub Actions, sem compilar o motor**. O CI ba
 (xul.dll + omni.ja) e só compila o shell XAML + reempacota com os arquivos de chrome/prefs nossos.
 Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
-1. **Rod:** instalar a release nova pela página (https://ro2342.github.io/nemo-w10m/) e mandar prints:
-   barra de baixo, menu ⋮, abas, editar endereço. Se fechar: `gecko.log` da LocalState.
-2. Corrigir o que aparecer na tela (medidas, cores, comportamento) — rodadas com print.
-3. Depois: página inicial nativa do Fenix (atalhos/recentes), configurações nativas, abas privadas,
-   esconder barra ao rolar, idioma do celular (issue #2).
+1. **Rod:** instalar a release nova e testar: página inicial, Configurações, Extensões (instalar uma,
+   ex.: uBlock Origin, e tocar em "Abrir"), idioma (menus do Firefox em pt-BR depois de reabrir).
+2. Ver onde o pop-up de extensão abre (âncora na nav-bar de 1px) — pode precisar de ajuste.
+3. Pendentes conscientes: abas privadas separadas (Firefox desktop só tem privado por janela; hoje há
+   "Sempre usar navegação privada"), barra que some ao rolar (cada esconder = resize do Gecko, caro no Lumia).
 
 ## Diagnóstico (2026-12-01)
 
@@ -30,6 +29,7 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
 ## Entregas (índice)
 
+- 2026-12-01 — Rodada 2: home/Configurações/Extensões nativas, idioma do celular + langpack, prefs `10-slim.js`, nav-bar 1px. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Interface nativa XAML estilo Fenix (barra, menu, abas, favoritos/histórico, editor com sugestões), ícones Acorn, ponte `nemo.*`. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Fork `ro2342/nemo-w10m` criado, diagnóstico inicial, CLAUDE.md/PROGRESS.md. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Página de download (GitHub Pages, branch `gh-pages`): https://ro2342.github.io/nemo-w10m/ ; releases passam a ter `Nemo_ARM.appx` (nome fixo). Detalhe: `ai/CHANGELOG.md`.

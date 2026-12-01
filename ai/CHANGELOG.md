@@ -119,3 +119,41 @@ canvas → JPEG data URL (240px). Listas via SQL no `places.sqlite` (`PlacesUtil
 `gecko_desktop_sites()` do autoconfig agora relê `gecko.desktop.hosts` a cada requisição (toggle ao vivo).
 
 **CI:** branches `dev/**` compilam sem publicar release (release só em master). Compilou de primeira.
+
+## 2026-12-01 — Rodada 2: home, configurações, extensões, idioma, motor enxuto
+
+**Pedido do Rod:** "tá muito melhor! podemos fazer o que falta agora e conseguir instalar extensões tbm. e
+tirar o negócio do pc que você falou que existe ainda."
+
+**Decisão sobre "tirar a interface de PC":** remover o `browser.xhtml` de vez quebraria abas e extensões
+(WebExtensions dependem do tabbrowser desktop; o GeckoView reimplementa tudo isso em Java). Feito o
+possível sem quebrar: tudo que ele carregaria e não serve (activity-stream da nova aba, Pocket, Firefox View,
+IA/ML, shopping, UITour, telemetria/estudos, pré-carregamentos e conexões especulativas) desligado em
+`nemo/prefs/10-slim.js`. Página inicial e nova aba = `about:blank` com a home nativa por cima.
+
+**Shell (FenixUi.cpp):**
+- Home do Fenix (só na linha do conteúdo, z 5, aparece quando a aba está em about:blank/home/newtab e
+  não está carregando): marca "Nemo" com bolinha em gradiente (sem logo Firefox — marca registrada), grade
+  4×N de atalhos (top sites por frecency, favicon sobre letra), "Visitados recentemente".
+- Configurações: Mecanismo de pesquisa, Tema (Seguir o celular/Claro/Escuro, salvo em LocalSettings
+  `nemo.theme`), Tamanho do texto (`font.size.systemFontScale` 80–200%), Proteção contra rastreamento
+  (Padrão/Rigorosa), Sempre usar navegação privada, Apagar dados (histórico/cookies/cache via
+  `Services.clearData`), Extensões, Configurações completas (about:preferences), Sobre.
+- Extensões: instaladas (liga/desliga, toque → Abrir/Opções/Remover), recomendadas do AMO ou busca,
+  "+" → busca detalhes no AMO → diálogo com permissões traduzidas → instala via `AddonManager.getInstallForURL`.
+  "Abrir" chama `browserActionFor(ext).triggerAction(win)` (popup real), fallback abre o popup numa aba.
+- Diálogo e toast nativos; switch desenhado.
+- Hello agora manda os idiomas do celular (`GlobalizationPreferences.Languages`).
+
+**Chrome (nemo-ui.js):** `nemo.homedata`, `nemo.settings`, `nemo.set` (whitelist), `nemo.addons*`,
+`nemo.toast`; idiomas → `intl.accept_languages` (se o usuário não personalizou) e, se o 1º idioma não for
+inglês, baixa o language pack compatível do AMO (`/addons/language-tools/`), instala e pede o locale.
+Marca `nemo.langpack.done = <lang>@<versão>` pra não repetir.
+
+**CSS:** `#nav-bar` não é mais colapsada: fica com 1px, invisível, no rodapé — âncora pros pop-ups de
+extensão e prompts de permissão abrirem de baixo pra cima.
+
+**Pendentes conscientes:** abas privadas separadas (Firefox desktop só tem privado por janela e o port
+mostra uma janela só), barra que some ao rolar (cada esconder/mostrar redimensiona o Gecko; caro no Lumia).
+
+CI: 1 erro de tipo (SetPref recebia JsonValue, passou a IJsonValue) e verde.
