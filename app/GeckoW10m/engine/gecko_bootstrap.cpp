@@ -22,6 +22,10 @@
 #include <string>
 #include <vector>
 
+#ifdef GECKO_W10M_NO_ENGINE_HEADERS
+// nemo-w10m CI: no engine objdir, so the ABI slice is declared locally.
+#include "gecko_abi.h"
+#else
 #include "mozilla/Bootstrap.h"
 #include "mozilla/TimeStamp.h"
 
@@ -34,6 +38,7 @@ enum GeckoW10mStartupEvent {
 #include "StartupTimeline.h"
 #undef mozilla_StartupTimeline_Event
 };
+#endif
 
 namespace {
 

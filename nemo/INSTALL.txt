@@ -1,0 +1,10 @@
+Nemo para Windows 10 Mobile
+===========================
+Navegador com motor Gecko (Firefox 155), fork do gecko-w10m.
+Instala AO LADO do "Gecko" original (identidade propria: Nemo / CN=ro2342).
+
+1. So na primeira vez: copie Nemo.cer pro celular e abra (ou instale pelo
+   Interop Tools) pra confiar no certificado.
+2. O celular precisa estar com interop unlock (o app pede codeGeneration
+   pro JIT e acesso ao sistema de arquivos).
+3. Instale o Nemo_<versao>_ARM.appx (Device Portal ou instalador de appx).

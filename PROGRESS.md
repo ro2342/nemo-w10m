@@ -2,7 +2,9 @@
 
 ## Estado atual
 
-Fork criado e analisado. Nada compilado ainda. Nenhuma mudança de código.
+Pipeline de CI criado (`.github/workflows/build.yml` + `tools/ci-build-shell.sh`): compila só o shell,
+reaproveita o motor do appx upstream, empacota como **Nemo** (CN=ro2342) e publica release.
+Aguardando 1º build verde + teste no 950 XL.
 
 ## Próximos passos
 
@@ -29,4 +31,5 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 ## Entregas (índice)
 
 - 2026-12-01 — Fork `ro2342/nemo-w10m` criado, diagnóstico inicial, CLAUDE.md/PROGRESS.md. Detalhe: `ai/CHANGELOG.md`.
+- 2026-12-01 — CI do Nemo: identidade própria, `gecko_abi.h` (bootstrap sem headers do motor), cert em secrets, prefs de fonte (issue #1). Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Decidido build via GitHub Actions reaproveitando o motor do appx upstream. Detalhe: `ai/CHANGELOG.md`.

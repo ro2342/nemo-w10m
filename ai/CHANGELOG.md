@@ -39,3 +39,21 @@ Rod confirmou Lumia 950 XL com interop unlock e perguntou se dá pra fazer tudo 
 O release upstream v155.0.1.186 traz `Gecko_155.0.1.186_ARM.appx` (105 MB) + `Gecko.cer` + `INSTALL.txt`.
 Como o appx já contém o motor compilado, o plano é o CI reaproveitar o motor e compilar só o shell,
 evitando instalar ferramentas ARM32/MozillaBuild/LLVM/Rust localmente e evitando build de horas do Gecko.
+
+## 2026-12-01 — Pipeline de CI do Nemo
+
+- `app/GeckoW10m/engine/gecko_abi.h`: declara só o pedaço da ABI do Gecko que o bootstrap usa
+  (vtable de `mozilla::Bootstrap`, `BootstrapConfig` sem sandbox, `TimeStamp` = 1 uint64 com
+  `Now(bool)` privado importado do mozglue, `UniquePtr` = 1 ponteiro, `START = 1`). Copiado do
+  Firefox 155.0.1 branch `w10m-port`. `gecko_bootstrap.cpp` usa isso quando
+  `GECKO_W10M_NO_ENGINE_HEADERS` está definido; senão continua com os headers do motor (upstream intacto).
+- `tools/ci-build-shell.sh`: baixa o appx do release upstream, extrai o motor, compila o shell
+  (cl ARM) + bootstrap (clang-cl), gera `mozglue.lib` só com os símbolos importados (conferidos contra
+  os exports reais do mozglue.dll), linka, aplica manifest/assets/mobile-config/prefs nossos,
+  makepri, shims de api-set, makeappx, assina.
+- `.github/workflows/build.yml`: windows-2022; instala componente ARM32 do MSVC se faltar; release `v<versão>`
+  a cada push em master (ignora .md/ai/docs).
+- Manifest: Identity `Nemo` / `CN=ro2342`, PhoneProductId novo → instala ao lado do Gecko original.
+- Certificado autoassinado `CN=ro2342` (20 anos): pfx+senha em secrets `NEMO_PFX_BASE64`/`NEMO_PFX_PASSWORD`,
+  cópia local em `.signing/` (ignorado no git).
+- `nemo/prefs/00-base.js` → `0-nemo.js` (ganha do `00-gecko.js` upstream): Segoe UI 18px como fonte padrão (issue #1).

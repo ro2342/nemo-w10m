@@ -1,0 +1,55 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**.md', 'ai/**', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  appx:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure MSVC ARM32 tools
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -version "[17.0,18.0)" -property installationPath
+          Write-Output "VS 2022: $vs"
+          $arm = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\arm\cl.exe" -ErrorAction SilentlyContinue
+          if ($arm) { Write-Output "ARM32 cl.exe present: $($arm.FullName)"; exit 0 }
+          Write-Output "installing Microsoft.VisualStudio.Component.VC.Tools.ARM"
+          $p = Start-Process -Wait -PassThru "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe" -ArgumentList @('modify','--installPath',"`"$vs`"",'--add','Microsoft.VisualStudio.Component.VC.Tools.ARM','--quiet','--norestart','--nocache')
+          Write-Output "installer exit $($p.ExitCode)"
+          Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\arm\cl.exe" | Select-Object -ExpandProperty FullName
+
+      - name: Build Nemo appx
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEMO_BUILD: ${{ github.run_number }}
+          NEMO_PFX_BASE64: ${{ secrets.NEMO_PFX_BASE64 }}
+          NEMO_PFX_PASSWORD: ${{ secrets.NEMO_PFX_PASSWORD }}
+        run: bash tools/ci-build-shell.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nemo-appx
+          path: |
+            out/*.appx
+            out/Nemo.cer
+            out/INSTALL.txt
+
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(cat out/version.txt)"
+          gh release create "v$v" out/*.appx out/Nemo.cer out/INSTALL.txt \
+            --title "Nemo $v" --notes "Build $v a partir de ${GITHUB_SHA::7}. Motor: gecko-w10m v155.0.1.186. Veja INSTALL.txt." \
+            --target "$GITHUB_SHA"
