@@ -189,10 +189,8 @@ PKG="$OUT/Nemo_${VERSION}_ARM.appx"
 
 echo "=== sign ==="
 # Secrets set from PowerShell can carry CR/LF; strip them.
-NEMO_PFX_PASSWORD="$(printf %s "$NEMO_PFX_PASSWORD" | tr -d '
-')"
-printf %s "$NEMO_PFX_BASE64" | tr -d '
- ' | base64 -d > "$OUT/Nemo.pfx"
+NEMO_PFX_PASSWORD="$(printf %s "$NEMO_PFX_PASSWORD" | tr -d '\r\n')"
+printf %s "$NEMO_PFX_BASE64" | tr -d '\r\n ' | base64 -d > "$OUT/Nemo.pfx"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(w "$ROOT/tools/sign-appx.ps1")" \
   -Package "$(w "$PKG")" -Certificate "$(w "$OUT/Nemo.pfx")" \
   -Password "$NEMO_PFX_PASSWORD" -SdkBin "$(w "$BIN")"
