@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nemo para Windows 10 Mobile</title>
+<style>
+  html { background: #1C1B22; color: #FBFBFE; }
+  body {
+    margin: 0 auto; max-width: 560px; padding: 24px 20px 48px;
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: 17px; line-height: 1.5;
+  }
+  h1 { font-size: 30px; font-weight: 600; margin: 8px 0 4px; }
+  .sub { color: #C9C9D1; margin: 0 0 24px; }
+  .version { color: #9059FF; font-weight: 600; }
+  .step { background: #2B2A33; border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  .step h2 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  .step p { margin: 0 0 12px; color: #C9C9D1; }
+  .num { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center;
+         border-radius: 13px; background: #42414D; font-size: 15px; margin-right: 8px; }
+  a.btn {
+    display: block; text-align: center; text-decoration: none;
+    background: #9059FF; color: #FBFBFE; font-weight: 600;
+    border-radius: 8px; padding: 14px 16px; min-height: 24px;
+  }
+  a.btn.secondary { background: #42414D; }
+  .note { font-size: 15px; color: #A8A8B3; margin-top: 24px; }
+  .note a { color: #C9B3FF; }
+</style>
+</head>
+<body>
+  <h1>Nemo</h1>
+  <p class="sub">Navegador com motor Gecko (Firefox 155) para Windows 10 Mobile.
+    Versão: <span class="version" id="ver">a mais recente</span></p>
+
+  <div class="step">
+    <h2><span class="num">1</span>Certificado</h2>
+    <p>Só na primeira vez. Baixe e abra no celular para confiar no instalador.</p>
+    <a class="btn secondary" href="https://github.com/ro2342/nemo-w10m/releases/latest/download/Nemo.cer">Baixar Nemo.cer</a>
+  </div>
+
+  <div class="step">
+    <h2><span class="num">2</span>Aplicativo</h2>
+    <p>Pacote ARM, cerca de 106 MB. Instala ao lado do Gecko original.</p>
+    <a class="btn" href="https://github.com/ro2342/nemo-w10m/releases/latest/download/Nemo_ARM.appx">Baixar Nemo_ARM.appx</a>
+  </div>
+
+  <p class="note">Precisa de interop unlock (o app usa JIT e acesso ao sistema de arquivos).
+    Todas as versões: <a href="https://github.com/ro2342/nemo-w10m/releases">página de releases</a>.</p>
+
+<script>
+  (function () {
+    try {
+      var x = new XMLHttpRequest();
+      x.open("GET", "https://api.github.com/repos/ro2342/nemo-w10m/releases/latest");
+      x.onload = function () {
+        try { document.getElementById("ver").textContent = JSON.parse(x.responseText).tag_name; } catch (e) {}
+      };
+      x.send();
+    } catch (e) {}
+  })();
+</script>
+</body>
+</html>
