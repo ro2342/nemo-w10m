@@ -60,7 +60,7 @@ rm -rf "$OUT"
 mkdir -p "$STAGE" "$OBJ" "$OUT/upstream"
 
 echo "=== engine payload from upstream $UPSTREAM_TAG ==="
-gh release download "$UPSTREAM_TAG" -R Computershik73/gecko-w10m -p '*.appx' -D "$OUT/upstream"
+gh release download "$UPSTREAM_TAG" -R Computershik73/gecko-w10m -p '*.appx' -D "$(w "$OUT/upstream")"
 UPAPPX="$(ls "$OUT/upstream/"*.appx | head -1)"
 python - "$(w "$UPAPPX")" "$(w "$STAGE")" <<'PY'
 import os, sys, zipfile, urllib.parse
