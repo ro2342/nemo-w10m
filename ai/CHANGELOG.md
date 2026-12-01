@@ -32,3 +32,10 @@ problemas de fonte (issues) e sites pesados de abrir.
 - VS 2022 BuildTools 17.14.23 instalado, mas `VC/Tools/MSVC/*/bin/Hostx64/` só tem `x64` e `x86`
   → **faltam as ferramentas ARM32**.
 - Windows SDK 10.0.22621.0 presente. MozillaBuild não instalado (`C:\mozilla-build` não existe).
+
+## 2026-12-01 — Estratégia de build via GitHub Actions
+
+Rod confirmou Lumia 950 XL com interop unlock e perguntou se dá pra fazer tudo pelo GitHub.
+O release upstream v155.0.1.186 traz `Gecko_155.0.1.186_ARM.appx` (105 MB) + `Gecko.cer` + `INSTALL.txt`.
+Como o appx já contém o motor compilado, o plano é o CI reaproveitar o motor e compilar só o shell,
+evitando instalar ferramentas ARM32/MozillaBuild/LLVM/Rust localmente e evitando build de horas do Gecko.

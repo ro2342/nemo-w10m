@@ -6,12 +6,18 @@ Fork criado e analisado. Nada compilado ainda. Nenhuma mudança de código.
 
 ## Próximos passos
 
-1. **Rod:** dizer qual Lumia vai usar pra testar (modelo + se já tem interop unlock).
-2. **Máquina:** instalar ferramentas ARM32 no VS 2022 BuildTools 17.14 (hoje só tem x64/x86),
-   MozillaBuild 4.2, LLVM 22.1, Rust nightly-2026-03-11, cbindgen, Node 24.
-3. Fork do motor (`Computershik73/firefox`, branch `w10m-port`) pra `ro2342` e apontar `.gitmodules` pra ele.
-4. Primeiro build igual ao upstream (prova que a máquina compila) e instalar no Lumia.
-5. Começar a troca: janela chrome mínima (estilo `geckoview.xhtml`) + interface XAML estilo Fenix.
+Aparelho de teste: **Lumia 950 XL, com interop unlock**.
+
+Estratégia de build decidida: **GitHub Actions, sem compilar o motor**. O CI baixa o
+`Gecko_155.0.1.186_ARM.appx` do release do upstream, reaproveita o motor já compilado
+(xul.dll + omni.ja) e só compila o shell XAML + reempacota com os arquivos de chrome/prefs nossos.
+Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
+
+1. Workflow `.github/workflows/build.yml` (windows-2022): baixar appx upstream → extrair motor →
+   compilar `app/GeckoW10m` ARM32 → empacotar com identidade própria ("Nemo", instala lado a lado) → assinar.
+2. Certificado autoassinado próprio em secret do repo; publicar `.appx` + `.cer` como release.
+3. Rod instala no 950 XL e confirma que abre (paridade com o upstream).
+4. Começar a troca: janela chrome mínima (estilo `geckoview.xhtml`) + interface XAML estilo Fenix.
 
 ## Diagnóstico (2026-12-01)
 
@@ -23,3 +29,4 @@ Fork criado e analisado. Nada compilado ainda. Nenhuma mudança de código.
 ## Entregas (índice)
 
 - 2026-12-01 — Fork `ro2342/nemo-w10m` criado, diagnóstico inicial, CLAUDE.md/PROGRESS.md. Detalhe: `ai/CHANGELOG.md`.
+- 2026-12-01 — Decidido build via GitHub Actions reaproveitando o motor do appx upstream. Detalhe: `ai/CHANGELOG.md`.
