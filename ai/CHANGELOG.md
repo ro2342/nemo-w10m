@@ -57,3 +57,18 @@ evitando instalar ferramentas ARM32/MozillaBuild/LLVM/Rust localmente e evitando
 - Certificado autoassinado `CN=ro2342` (20 anos): pfx+senha em secrets `NEMO_PFX_BASE64`/`NEMO_PFX_PASSWORD`,
   cópia local em `.signing/` (ignorado no git).
 - `nemo/prefs/00-base.js` → `0-nemo.js` (ganha do `00-gecko.js` upstream): Segoe UI 18px como fonte padrão (issue #1).
+
+## 2026-12-01 — 1º release verde + tema Fenix
+
+- CI passou depois de 4 correções: caminho Windows no `gh release download` e nos `llvm-nm`/`llvm-readobj`
+  (o script usa `MSYS2_ARG_CONV_EXCL=*`, então todo caminho pra .exe do Windows passa por `w()`/cygpath);
+  filtro de imports do mozglue só `mozilla@@` (o resto é Win32); secrets do certificado regravados via bash
+  (pelo pipe do PowerShell o base64 chegava corrompido) + limpeza de CR/LF.
+- Runner windows-2022 já tem MSVC 14.44 com ARM32, clang 20.1.8 e SDK 10.0.22621 (com um/arm).
+- Único símbolo do mozglue usado: `?Now@TimeStamp@mozilla@@CA?AV12@_N@Z` (conferido nos exports reais).
+- `nemo/chrome/fenix.css`, importado no fim de `vendor/mobile-config-firefox/themes/release/main.css`:
+  nav-bar 56px, campo de endereço 40px raio 8, texto 16px, ícones 24px, linhas de menu 48px, paleta escura do Fenix.
+  Tudo com escopo `:root[windowtype="navigator:browser"]` porque USER_SHEET também atinge páginas web.
+- Descoberta: a barra XAML do shell (MainPage.cpp) é construída mas NÃO é mostrada; o que aparece na tela é
+  só a interface XUL do Firefox desktop (com tema postmarketOS). Por isso o caminho rápido pro visual Fenix é CSS.
+- Release: https://github.com/ro2342/nemo-w10m/releases/tag/v155.0.1.8 (appx 106 MB, Nemo.cer, INSTALL.txt).

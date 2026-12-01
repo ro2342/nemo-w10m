@@ -2,9 +2,9 @@
 
 ## Estado atual
 
-Pipeline de CI criado (`.github/workflows/build.yml` + `tools/ci-build-shell.sh`): compila só o shell,
-reaproveita o motor do appx upstream, empacota como **Nemo** (CN=ro2342) e publica release.
-Aguardando 1º build verde + teste no 950 XL.
+**1º build verde:** release `v155.0.1.8` (https://github.com/ro2342/nemo-w10m/releases/tag/v155.0.1.8),
+com tema estilo Fenix (`nemo/chrome/fenix.css`) e Segoe UI 18. **Ainda não testado no aparelho.**
+O bootstrap usa `gecko_abi.h` (ABI declarada à mão) — o 1º teste no 950 XL é o que valida isso.
 
 ## Próximos passos
 
@@ -15,11 +15,11 @@ Estratégia de build decidida: **GitHub Actions, sem compilar o motor**. O CI ba
 (xul.dll + omni.ja) e só compila o shell XAML + reempacota com os arquivos de chrome/prefs nossos.
 Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
-1. Workflow `.github/workflows/build.yml` (windows-2022): baixar appx upstream → extrair motor →
-   compilar `app/GeckoW10m` ARM32 → empacotar com identidade própria ("Nemo", instala lado a lado) → assinar.
-2. Certificado autoassinado próprio em secret do repo; publicar `.appx` + `.cer` como release.
-3. Rod instala no 950 XL e confirma que abre (paridade com o upstream).
-4. Começar a troca: janela chrome mínima (estilo `geckoview.xhtml`) + interface XAML estilo Fenix.
+1. **Rod:** instalar `Nemo.cer` + `Nemo_155.0.1.8_ARM.appx` no 950 XL e dizer: abre? como ficou o tamanho?
+   Se fechar sozinho: mandar `gecko.log` da pasta LocalState do app (Interop Tools / Device Portal).
+2. Ajustar `nemo/chrome/fenix.css` conforme o que aparecer na tela.
+3. Issue #2 upstream: idioma do celular como padrão.
+4. Fase grande: trocar: janela chrome mínima (estilo `geckoview.xhtml`) + interface XAML estilo Fenix.
 
 ## Diagnóstico (2026-12-01)
 
@@ -31,5 +31,6 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 ## Entregas (índice)
 
 - 2026-12-01 — Fork `ro2342/nemo-w10m` criado, diagnóstico inicial, CLAUDE.md/PROGRESS.md. Detalhe: `ai/CHANGELOG.md`.
+- 2026-12-01 — 1º release verde `v155.0.1.8` + tema Fenix (`nemo/chrome/fenix.css`). Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — CI do Nemo: identidade própria, `gecko_abi.h` (bootstrap sem headers do motor), cert em secrets, prefs de fonte (issue #1). Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Decidido build via GitHub Actions reaproveitando o motor do appx upstream. Detalhe: `ai/CHANGELOG.md`.
