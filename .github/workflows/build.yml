@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [master]
+    branches: [master, 'dev/**']
     paths-ignore: ['**.md', 'ai/**', 'docs/**']
   workflow_dispatch:
 
@@ -45,6 +45,7 @@ jobs:
             out/INSTALL.txt
 
       - name: Release
+        if: github.ref == 'refs/heads/master'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

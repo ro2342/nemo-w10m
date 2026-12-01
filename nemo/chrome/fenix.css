@@ -67,3 +67,17 @@
     font-size: 16px !important;
   }
 }
+
+/* nemo-w10m native UI: once the shell's XAML Fenix toolbar is up
+ * (nemo-ui.js sets [nemo-native]), Firefox's own toolbars go away and the
+ * engine's window is the page alone. Popups, menus, dialogs and the find bar
+ * stay Gecko's. */
+:root[nemo-native] #navigator-toolbox,
+:root[nemo-native] #nav-bar,
+:root[nemo-native] #TabsToolbar,
+:root[nemo-native] #PersonalToolbar,
+:root[nemo-native] #toolbar-menubar,
+:root[nemo-native] #tabbrowser-tabs,
+:root[nemo-native] #sidebar-main {
+  visibility: collapse !important;
+}

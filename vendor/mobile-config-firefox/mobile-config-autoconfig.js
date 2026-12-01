@@ -1494,15 +1494,13 @@ const DESKTOP_SOURCE = `
 `;
 
 function gecko_desktop_sites() {
-    const setting = Services.prefs.getStringPref("gecko.desktop.hosts",
-                                                 "web.whatsapp.com,discord.com");
-    const hosts = setting.split(",").map(h => h.trim().toLowerCase())
-                         .filter(h => h.length);
-    if (!hosts.length) {
-        return;
-    }
+    // nemo-w10m: read on every check, so the native menu's "desktop site"
+    // toggle (nemo/chrome/nemo-ui.js) takes effect without a restart.
+    const readHosts = () => Services.prefs.getStringPref("gecko.desktop.hosts",
+                                                 "web.whatsapp.com,discord.com")
+        .split(",").map(h => h.trim().toLowerCase()).filter(h => h.length);
     const matches = host =>
-        hosts.some(h => host === h || host.endsWith("." + h));
+        readHosts().some(h => host === h || host.endsWith("." + h));
     const version = Services.appinfo.version.split(".")[0] + ".0";
     const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:" + version +
                ") Gecko/20100101 Firefox/" + version;
@@ -2202,6 +2200,13 @@ try {
         ChromeUtils.importESModule(
             'chrome://mobileconfigfirefox/content/boot.sys.mjs'
         );
+        // nemo-w10m: the chrome half of the native Fenix UI.
+        try {
+            Services.scriptloader.loadSubScript(
+                'chrome://mobileconfigfirefox/content/nemo/nemo-ui.js');
+        } catch (e) {
+            log("nemo-ui.js failed: " + e);
+        }
     }
 } catch(e) {
     log("mobile-config-autoconfig failed: " + e);

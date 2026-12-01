@@ -87,7 +87,7 @@ PY
 
 echo "=== compile the shell (cl.exe, ARM, C++/WinRT) ==="
 cd "$APP"
-SRCS="pch.cpp App.cpp MainPage.cpp client/BrowserPreferences.cpp client/CaptureConsent.cpp client/ClipboardBridge.cpp client/DrmBridge.cpp client/EngineView.cpp client/FileBridge.cpp client/Log.cpp client/SearchEngines.cpp client/TabManager.cpp engine/CrashProbe.cpp engine/OverlayProbe.cpp engine/GeckoEngine.cpp engine/GeckoRuntimeHost.cpp engine/gecko_capi_stub.cpp"
+SRCS="pch.cpp App.cpp MainPage.cpp client/BrowserPreferences.cpp client/CaptureConsent.cpp client/ClipboardBridge.cpp client/DrmBridge.cpp client/EngineView.cpp client/FenixUi.cpp client/FileBridge.cpp client/Log.cpp client/SearchEngines.cpp client/TabManager.cpp engine/CrashProbe.cpp engine/OverlayProbe.cpp engine/GeckoEngine.cpp engine/GeckoRuntimeHost.cpp engine/gecko_capi_stub.cpp"
 OBJS=()
 for s in $SRCS; do
   name="$(echo "$s" | tr '/' '_' | sed 's/\.cpp$/.obj/')"

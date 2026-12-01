@@ -32,6 +32,14 @@ class DrmBridge {
   // changes (gecko_back_button in mobile-config-autoconfig.js); it is never
   // answered. Read on the UI thread the moment Back is pressed.
   static bool ChromeTakesBack();
+
+  // nemo-w10m: the native (XAML) Fenix UI shares this channel. Messages whose
+  // op starts with "nemo." go to this sink, on the engine's thread, instead
+  // of a worker; SendRaw hands a JSON string to chrome as it is (false while
+  // the bridge is not armed yet). See client/FenixUi.cpp and
+  // nemo/chrome/nemo-ui.js.
+  static void SetNemoSink(void (*sink)(const char*));
+  static bool SendRaw(const std::string& json);
 };
 
 }  // namespace gecko_w10m::client

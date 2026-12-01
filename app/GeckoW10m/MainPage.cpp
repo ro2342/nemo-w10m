@@ -12,6 +12,7 @@
 #include <thread>
 
 #include "client/ClipboardBridge.h"
+#include "client/FenixUi.h"
 #include "client/Log.h"
 #include "engine/CrashProbe.h"
 #include "engine/GeckoRuntimeHost.h"
@@ -790,6 +791,11 @@ void MainPage::BuildUi() {
     status.BackgroundOpacity(1.0);
     status.ForegroundColor(ChromeFg());
   }
+
+  // nemo-w10m: Firefox for Android's UI, native, in the bottom row. Built
+  // after the status bar above so its colours (light/dark, from the phone)
+  // are the ones that stay.
+  fenixUi_ = std::make_unique<client::FenixUi>(root_, 2, 3);
 
   // The navigation client carries a property named
   // CoreWindowResizeManager_ShouldWaitForLayoutCompletion, and a phone's

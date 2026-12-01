@@ -150,6 +150,17 @@ class EngineView {
   static void PostToUi(std::function<void()> work);
   void WireKeyboard();
 
+ public:
+  // nemo-w10m: the native UI's own text field has the focus. While it does,
+  // the keyboard is the field's: the room is not shrunk for it and the
+  // engine's text sink does not take the focus back.
+  static void SetNativeFieldFocused(bool focused);
+  // nemo-w10m: asked first when Back is pressed (after the keyboard); true
+  // means the native UI closed something and the press is spent.
+  static void SetBackInterceptor(std::function<bool()> interceptor);
+
+ private:
+
   using CopyFn = int32_t (*)(void* dest, int32_t capacity, int32_t* width,
                              int32_t* height, uint64_t* serial);
   using MouseFn = void (*)(int32_t message, int32_t x, int32_t y);

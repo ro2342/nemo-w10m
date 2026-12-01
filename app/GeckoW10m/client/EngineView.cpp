@@ -49,6 +49,9 @@ std::atomic<bool> gFullscreen{false};
 // seems to reach the app as well, in the same moment, and that press was the
 // keyboard's, not the page's.
 std::atomic<unsigned long long> gKeyboardHiddenAt{0};
+// nemo-w10m: see EngineView::SetNativeFieldFocused / SetBackInterceptor.
+std::atomic<bool> gNativeField{false};
+std::function<bool()> gBackInterceptor;
 }  // namespace
 
 namespace {
@@ -538,6 +541,11 @@ void EngineView::WireKeyboard() {
           args.Handled(true);
           return;
         }
+        if (gBackInterceptor && gBackInterceptor()) {
+          Log::Write(L"back: the native UI closed something");
+          args.Handled(true);
+          return;
+        }
         if (overlay) {
           key_(27);  // Escape: the engine's rollup or the dialog's cancel
           args.Handled(true);
@@ -575,6 +583,10 @@ void EngineView::WireKeyboard() {
                           InputPaneVisibilityEventArgs const& args) {
     if (!host_) {
       return;
+    }
+    if (gNativeField.load()) {
+      args.EnsuredFocusedElementInView(true);
+      return;  // the native UI's field: it moves itself (client/FenixUi.cpp)
     }
     const double covered = args.OccludedRect().Height;
     // The room is made smaller below, so the focused field is ours to keep in
@@ -1013,8 +1025,16 @@ bool EngineView::TextWanted() {
   return now - wantsOffSince_ < 300;
 }
 
+void EngineView::SetNativeFieldFocused(bool focused) {
+  gNativeField.store(focused);
+}
+
+void EngineView::SetBackInterceptor(std::function<bool()> interceptor) {
+  gBackInterceptor = std::move(interceptor);
+}
+
 void EngineView::FollowTextInput() {
-  if (!wanted_) {
+  if (!wanted_ || gNativeField.load()) {
     return;
   }
   const bool wants = TextWanted();
@@ -1300,6 +1320,9 @@ void EngineView::SyncKeyboardMargin() {
     return;
   }
   double covered = 0;
+  if (gNativeField.load()) {
+    return;
+  }
   try {
     auto pane = InputPane::GetForCurrentView();
     if (pane.Visible()) {

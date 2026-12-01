@@ -29,6 +29,8 @@ using winrt::Windows::Security::Cryptography::CryptographicBuffer;
 using winrt::Windows::Storage::Streams::IBuffer;
 
 void (*gReply)(const char*) = nullptr;
+// nemo-w10m: receiver of the "nemo." ops (DrmBridge::SetNemoSink).
+void (*gNemoSink)(const char*) = nullptr;
 // Chrome's last word on the back button (DrmBridge::ChromeTakesBack).
 std::atomic<bool> gChromeTakesBack{false};
 std::mutex gLock;
@@ -279,6 +281,14 @@ void DrmBridge::SetReply(void (*reply)(const char*)) { gReply = reply; }
 
 bool DrmBridge::ChromeTakesBack() { return gChromeTakesBack.load(); }
 
+void DrmBridge::SetNemoSink(void (*sink)(const char*)) { gNemoSink = sink; }
+
+bool DrmBridge::SendRaw(const std::string& json) {
+  if (!gReply) return false;
+  gReply(json.c_str());
+  return true;
+}
+
 void DrmBridge::OnMessage(const char* json) {
   if (!json) return;
   // Chrome's word on the back button, kept here on the engine's thread
@@ -290,6 +300,10 @@ void DrmBridge::OnMessage(const char* json) {
     if (gChromeTakesBack.exchange(take) != take) {
       Log::Write(L"back: chrome says " + Widen(json));
     }
+    return;
+  }
+  if (std::strstr(json, "\"op\":\"nemo.")) {
+    if (gNemoSink) gNemoSink(json);
     return;
   }
   std::thread(Handle, std::string(json)).detach();
