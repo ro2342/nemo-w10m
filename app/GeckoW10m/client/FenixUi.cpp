@@ -1366,7 +1366,7 @@ struct FenixUi::Impl {
     }
   }
 
-  void SetPref(std::wstring const& key, JsonValue const& value) {
+  void SetPref(std::wstring const& key, winrt::Windows::Data::Json::IJsonValue const& value) {
     JsonObject o;
     o.Insert(L"op", JsonValue::CreateStringValue(L"nemo.set"));
     o.Insert(L"key", JsonValue::CreateStringValue(hstring(key)));
