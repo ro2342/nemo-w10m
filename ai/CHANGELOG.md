@@ -157,3 +157,12 @@ extensão e prompts de permissão abrirem de baixo pra cima.
 mostra uma janela só), barra que some ao rolar (cada esconder/mostrar redimensiona o Gecko; caro no Lumia).
 
 CI: 1 erro de tipo (SetPref recebia JsonValue, passou a IJsonValue) e verde.
+
+## 2026-12-01 — Fix: extensões não buscavam nem instalavam
+
+**Sintoma (Rod, v155.0.1.14):** "não consegui procurar ou baixar nenhuma extensão, deu erro de conexão".
+**Causa provável:** o `nemo-ui.js` roda no sandbox do autoconfig, que não tem `fetch` global; toda chamada à
+API do AMO (busca, recomendadas, detalhes, language pack) lançava ReferenceError, e a tela mostrava a
+mensagem genérica de conexão. **Fix:** `doFetch()` usa o `fetch` da janela do navegador (principal de
+sistema, sem CORS), com `Cu.importGlobalProperties(["fetch"])` de reserva; a tela de Extensões agora mostra o
+erro real quando houver. O language pack automático usava o mesmo caminho, então também deve passar a funcionar.

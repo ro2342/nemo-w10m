@@ -29,6 +29,7 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
 ## Entregas (índice)
 
+- 2026-12-01 — Fix: extensões não buscavam/baixavam (sandbox do autoconfig sem `fetch`); agora usa o fetch da janela + mostra o erro real. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Rodada 2: home/Configurações/Extensões nativas, idioma do celular + langpack, prefs `10-slim.js`, nav-bar 1px. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Interface nativa XAML estilo Fenix (barra, menu, abas, favoritos/histórico, editor com sugestões), ícones Acorn, ponte `nemo.*`. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Fork `ro2342/nemo-w10m` criado, diagnóstico inicial, CLAUDE.md/PROGRESS.md. Detalhe: `ai/CHANGELOG.md`.

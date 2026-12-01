@@ -1677,9 +1677,11 @@ struct FenixUi::Impl {
       }
     }
     addonsBody.Children().Append(Section(searching ? L"Resultados" : L"Recomendadas"));
-    if (found.Size() == 0) {
-      addonsBody.Children().Append(
-          Para(L"Nada encontrado. Confira a conexão ou tente outro nome.", true));
+    const std::wstring error(msg.GetNamedString(L"error", L""));
+    if (!error.empty()) {
+      addonsBody.Children().Append(Para(L"Não deu pra falar com o site de extensões: " + error, true));
+    } else if (found.Size() == 0) {
+      addonsBody.Children().Append(Para(L"Nada encontrado. Tente outro nome.", true));
     }
     for (auto const& v : found) {
       auto a = v.GetObject();

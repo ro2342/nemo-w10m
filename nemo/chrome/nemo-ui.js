@@ -308,7 +308,17 @@
     };
     const AMO = "https://addons.mozilla.org/api/v5";
     const amoLang = () => (Services.locale.appLocaleAsBCP47 || "en-US");
-    const getJSON = url => fetch(url, { credentials: "omit" }).then(r => {
+    // The autoconfig sandbox has no fetch of its own (v155.0.1.14 failed every
+    // AMO request with "fetch is not defined"). The browser window's fetch runs
+    // with the system principal, so cross-origin requests are allowed.
+    try { Cu.importGlobalProperties(["fetch"]); } catch (e) {}
+    const doFetch = (url, options) => {
+        const w = browserWindow();
+        if (w && typeof w.fetch === "function") return w.fetch(url, options);
+        if (typeof fetch === "function") return fetch(url, options);
+        return Promise.reject(new Error("fetch indisponível"));
+    };
+    const getJSON = url => doFetch(url, { credentials: "omit" }).then(r => {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
     });
@@ -321,7 +331,7 @@
     const toDataURL = (win, url) => {
         if (!url) return Promise.resolve("");
         if (/^(https?|data):/.test(url)) return Promise.resolve(url);
-        return fetch(url).then(r => r.blob()).then(blob => new Promise(resolve => {
+        return doFetch(url).then(r => r.blob()).then(blob => new Promise(resolve => {
             const reader = new win.FileReader();
             reader.onload = () => resolve(reader.result || "");
             reader.onerror = () => resolve("");
@@ -444,7 +454,7 @@
         return out;
     };
     const sendAddons = async (win, q) => {
-        let installed = [], found = [];
+        let installed = [], found = [], error = "";
         try { installed = await installedAddons(win); } catch (e) { log("installed: " + e); }
         try {
             const url = q
@@ -463,8 +473,9 @@
             }));
         } catch (e) {
             log("AMO: " + e);
+            error = String(e);
         }
-        send({ op: "nemo.addonsdata", q: q || "", installed, found });
+        send({ op: "nemo.addonsdata", q: q || "", installed, found, error });
     };
     const addonById = id => addons().getAddonByID(id);
 
