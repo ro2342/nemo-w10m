@@ -5,3 +5,4 @@
 @import "chrome://mobileconfigfirefox/content/themes/release/chrome/private-browsing-indicator.css";
 @import "chrome://mobileconfigfirefox/content/themes/release/chrome/tabmenu.css";
 @import "chrome://mobileconfigfirefox/content/themes/release/chrome/urlbar.css";
+@import "chrome://mobileconfigfirefox/content/nemo/fenix.css"; /* nemo-w10m: Fenix sizing, last so it wins */

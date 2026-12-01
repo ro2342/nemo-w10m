@@ -1,0 +1,69 @@
+/* nemo-w10m: Firefox-for-Android (Fenix) sizing on top of mobile-config-firefox.
+ * Loaded last (imported at the end of themes/release/main.css), as a USER_SHEET,
+ * so every rule is scoped to the browser window -- this sheet also reaches web
+ * pages, and nothing here may touch them.
+ *
+ * Fenix numbers (Android dp == CSS px at this port's devPixelsPerPx):
+ * toolbar 56, address field 40 with 8 radius, text 16, menu rows 48,
+ * touch targets >= 48. Dark palette: layer1 #1C1B22, layer2 #2B2A33,
+ * field #42414D, text #FBFBFE, accent #9059FF. */
+
+@media (max-width: 1200px) {
+  :root[windowtype="navigator:browser"] {
+    --toolbarbutton-inner-padding: 12px !important;
+    --toolbarbutton-outer-padding: 2px !important;
+    --urlbar-min-height: 40px !important;
+    --urlbar-container-height: 56px !important;
+    --tab-min-height: 48px !important;
+    --toolbar-bgcolor: #1C1B22 !important;
+    --toolbar-color: #FBFBFE !important;
+    --toolbar-field-background-color: #42414D !important;
+    --toolbar-field-focus-background-color: #42414D !important;
+    --toolbar-field-color: #FBFBFE !important;
+    --focus-outline-color: #9059FF !important;
+    font-size: 16px !important;
+  }
+
+  :root[windowtype="navigator:browser"] #nav-bar {
+    min-height: 56px !important;
+    padding-block: 8px !important;
+    background-color: #1C1B22 !important;
+  }
+
+  /* The address field: one rounded 40px pill, 16px text, like Fenix's. */
+  :root[windowtype="navigator:browser"] #urlbar-background {
+    border-radius: 8px !important;
+    border: none !important;
+    background-color: #42414D !important;
+  }
+  :root[windowtype="navigator:browser"] #urlbar-input,
+  :root[windowtype="navigator:browser"] .urlbarView-row {
+    font-size: 16px !important;
+  }
+  :root[windowtype="navigator:browser"] .urlbarView-row {
+    min-height: 48px !important;
+  }
+
+  /* Toolbar icons at Fenix's 24px instead of desktop's 16px. */
+  :root[windowtype="navigator:browser"] #nav-bar .toolbarbutton-icon {
+    width: calc(2 * var(--toolbarbutton-inner-padding) + 24px) !important;
+    height: calc(2 * var(--toolbarbutton-inner-padding) + 24px) !important;
+  }
+
+  /* Menus and panels: 48px rows, 16px text. */
+  :root[windowtype="navigator:browser"] menupopup > menuitem,
+  :root[windowtype="navigator:browser"] menupopup > menu,
+  :root[windowtype="navigator:browser"] .subviewbutton,
+  :root[windowtype="navigator:browser"] .all-tabs-item {
+    min-height: 48px !important;
+    font-size: 16px !important;
+  }
+  :root[windowtype="navigator:browser"] panel,
+  :root[windowtype="navigator:browser"] menupopup {
+    --panel-background: #2B2A33 !important;
+    --panel-color: #FBFBFE !important;
+    --arrowpanel-background: #2B2A33 !important;
+    --arrowpanel-color: #FBFBFE !important;
+    font-size: 16px !important;
+  }
+}
