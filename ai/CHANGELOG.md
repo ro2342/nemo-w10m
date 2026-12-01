@@ -1,0 +1,34 @@
+# CHANGELOG — nemo-w10m (narrativa completa)
+
+## 2026-12-01 — Fork criado + diagnóstico inicial
+
+**Pedido:** criar fork `nemo-w10m` do `Computershik73/gecko-w10m` pra transformar a
+interface em algo no estilo Firefox for Android: a atual é "muito PC", tudo pequeno,
+problemas de fonte (issues) e sites pesados de abrir.
+
+**Feito:**
+- `gh repo fork Computershik73/gecko-w10m --fork-name nemo-w10m` → https://github.com/ro2342/nemo-w10m
+- Clone em `C:\Users\Rod\Dev\nemo-w10m` **sem** o submódulo `engine/firefox` (motor é grande; só quando for compilar).
+  Remote `upstream` = gecko-w10m original.
+
+**Issues do upstream lidas (todas abertas):**
+1. #1 Standard Font Setting — pedir Segoe UI tamanho 18 como padrão (Lumia 950 XL).
+2. #2 Usar idioma do celular como padrão (hoje sempre inglês).
+3. #3 Fonte quebrada no Continuum (parece sem ClearType).
+4. #4 IME (japonês/chinês/coreano) sem candidatos de conversão.
+
+**Diagnóstico do código:**
+- `vendor/mobile-config-firefox/` é o tema do postmarketOS sobre a **interface desktop do Firefox**
+  (`browser.xhtml`, XUL). O shell XAML (`MainPage.cpp`, linhas ~715-760) também desenha sua própria
+  barra (voltar/avançar/recarregar/nova aba/log + TextBox). Ou seja: duas interfaces, a de dentro sendo
+  a desktop inteira → é isso que deixa "cara de PC" e pesa na memória/abertura.
+- User-agent: `UserAgentManager.sys.mjs` já define Firefox for Android como padrão
+  (`general.useragent.override`), com regras por site; `tools/build-appx.sh` já liga
+  `dom.meta-viewport.enabled`, touch events, `apz.allow_zooming` e font inflation.
+  → A hipótese "o Android é mais rápido porque recebe versão mobile" **não** explica a lentidão aqui.
+- Escala: `gecko_bootstrap.cpp` escreve `layout.css.devPixelsPerPx` = escala do Windows a cada boot.
+
+**Ambiente verificado:**
+- VS 2022 BuildTools 17.14.23 instalado, mas `VC/Tools/MSVC/*/bin/Hostx64/` só tem `x64` e `x86`
+  → **faltam as ferramentas ARM32**.
+- Windows SDK 10.0.22621.0 presente. MozillaBuild não instalado (`C:\mozilla-build` não existe).
