@@ -50,6 +50,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="$(cat out/version.txt)"
+          # Stable name too, for the download page: releases/latest/download/Nemo_ARM.appx
+          cp out/Nemo_*_ARM.appx out/Nemo_ARM.appx
           gh release create "v$v" out/*.appx out/Nemo.cer out/INSTALL.txt \
             --title "Nemo $v" --notes "Build $v a partir de ${GITHUB_SHA::7}. Motor: gecko-w10m v155.0.1.186. Veja INSTALL.txt." \
             --target "$GITHUB_SHA"

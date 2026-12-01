@@ -72,3 +72,12 @@ evitando instalar ferramentas ARM32/MozillaBuild/LLVM/Rust localmente e evitando
 - Descoberta: a barra XAML do shell (MainPage.cpp) é construída mas NÃO é mostrada; o que aparece na tela é
   só a interface XUL do Firefox desktop (com tema postmarketOS). Por isso o caminho rápido pro visual Fenix é CSS.
 - Release: https://github.com/ro2342/nemo-w10m/releases/tag/v155.0.1.8 (appx 106 MB, Nemo.cer, INSTALL.txt).
+
+## 2026-12-01 — Página de download (GitHub Pages)
+
+- Branch órfã `gh-pages` com `index.html` (tema escuro Fenix, botões grandes pro celular, sem emojis)
+  + `.nojekyll`. Pages ativado via API. URL: https://ro2342.github.io/nemo-w10m/
+- Links fixos: `releases/latest/download/Nemo.cer` e `releases/latest/download/Nemo_ARM.appx`.
+  Pra isso o workflow agora copia o appx versionado pra `Nemo_ARM.appx` e sobe os dois.
+- Versão mostrada via XMLHttpRequest na API do GitHub (EdgeHTML do W10M aceita), com fallback "a mais recente".
+- A pedido do Rod, status/porcentagem do projeto NÃO vai na página.
