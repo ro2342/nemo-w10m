@@ -297,6 +297,291 @@
         },
     };
 
+    // ---- home, settings, add-ons, language (round 2) ----------------------
+    let AddonManager = null;
+    const addons = () => {
+        if (!AddonManager) {
+            AddonManager = ChromeUtils.importESModule(
+                "resource://gre/modules/AddonManager.sys.mjs").AddonManager;
+        }
+        return AddonManager;
+    };
+    const AMO = "https://addons.mozilla.org/api/v5";
+    const amoLang = () => (Services.locale.appLocaleAsBCP47 || "en-US");
+    const getJSON = url => fetch(url, { credentials: "omit" }).then(r => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+    });
+    const pickText = (v, fallback) => {
+        if (typeof v === "string") return v;
+        if (v && typeof v === "object") return v[amoLang()] || Object.values(v)[0] || fallback;
+        return fallback;
+    };
+    // A moz-extension:/jar:/chrome: image, as a data URL the shell can show.
+    const toDataURL = (win, url) => {
+        if (!url) return Promise.resolve("");
+        if (/^(https?|data):/.test(url)) return Promise.resolve(url);
+        return fetch(url).then(r => r.blob()).then(blob => new Promise(resolve => {
+            const reader = new win.FileReader();
+            reader.onload = () => resolve(reader.result || "");
+            reader.onerror = () => resolve("");
+            reader.readAsDataURL(blob);
+        })).catch(() => "");
+    };
+    const favicon = url => {
+        try {
+            return places().favicons.getFaviconForPage(Services.io.newURI(url))
+                .then(f => (f && f.dataURI ? f.dataURI.spec : ""), () => "");
+        } catch (e) {
+            return Promise.resolve("");
+        }
+    };
+
+    const sendHome = async () => {
+        try {
+            const top = await query(`SELECT p.title AS title, p.url AS url FROM moz_places p
+                                     WHERE p.hidden = 0 AND p.frecency > 0
+                                       AND p.url LIKE 'http%'
+                                     ORDER BY p.frecency DESC LIMIT 8`);
+            const recent = await query(`SELECT p.title AS title, p.url AS url FROM moz_places p
+                                        WHERE p.last_visit_date NOT NULL AND p.hidden = 0
+                                          AND p.url LIKE 'http%'
+                                        ORDER BY p.last_visit_date DESC LIMIT 5`);
+            for (const item of top.concat(recent)) {
+                item.icon = await favicon(item.url);
+            }
+            send({ op: "nemo.homedata", top, recent });
+        } catch (e) {
+            log("home failed: " + e);
+            send({ op: "nemo.homedata", top: [], recent: [] });
+        }
+    };
+
+    const sendSettings = async () => {
+        let engines = [], engine = "";
+        try {
+            await Services.search.init();
+            engines = (await Services.search.getVisibleEngines()).map(e => e.name);
+            engine = (await Services.search.getDefault()).name;
+        } catch (e) {
+            log("search engines: " + e);
+        }
+        send({
+            op: "nemo.settingsdata",
+            engines, engine,
+            tracking: Services.prefs.getStringPref("browser.contentblocking.category", "standard"),
+            fontScale: Services.prefs.getIntPref("font.size.systemFontScale", 100),
+            alwaysPrivate: Services.prefs.getBoolPref("browser.privatebrowsing.autostart", false),
+            languages: Services.prefs.getStringPref("intl.accept_languages", ""),
+            appLocale: Services.locale.appLocaleAsBCP47,
+            version: Services.prefs.getStringPref("gecko.port.version", ""),
+            engineVersion: Services.appinfo.version,
+        });
+    };
+
+    // Phone languages -> pages' Accept-Language, and Firefox's own UI language
+    // (menus, dialogs, about: pages) through the matching language pack.
+    const applyLanguages = langs => {
+        if (!Array.isArray(langs) || !langs.length) return;
+        if (!Services.prefs.getBoolPref("nemo.lang.custom", false)) {
+            const list = [];
+            for (const l of langs) {
+                if (!list.includes(l)) list.push(l);
+                const base = l.split("-")[0];
+                if (!list.includes(base)) list.push(base);
+            }
+            Services.prefs.setStringPref("intl.accept_languages", list.join(", "));
+        }
+        const want = langs[0];
+        if (/^en(-|$)/i.test(want)) return;
+        const version = Services.appinfo.version;
+        if (Services.prefs.getStringPref("nemo.langpack.done", "") === want + "@" + version) return;
+        getJSON(`${AMO}/addons/language-tools/?app=firefox&type=language&appversion=${version}`)
+            .then(data => {
+                const results = data.results || [];
+                const base = want.split("-")[0].toLowerCase();
+                const loc = r => (r.target_locale || "").toLowerCase();
+                const pick = results.find(r => loc(r) === want.toLowerCase()) ||
+                             results.find(r => loc(r).split("-")[0] === base);
+                const file = pick && pick.current_compatible_version &&
+                             pick.current_compatible_version.file;
+                if (!file || !file.url) throw new Error("no language pack for " + want);
+                log("installing language pack " + pick.target_locale);
+                return addons().getInstallForURL(file.url, { telemetryInfo: { source: "nemo" } })
+                    .then(install => install.install())
+                    .then(() => {
+                        Services.locale.requestedLocales = [pick.target_locale];
+                        Services.prefs.setStringPref("nemo.langpack.done", want + "@" + version);
+                        log("language pack " + pick.target_locale + " installed");
+                    });
+            })
+            .catch(e => log("language pack: " + e));
+    };
+
+    // Add-ons ----------------------------------------------------------------
+    const installedAddons = async win => {
+        const list = await addons().getAddonsByTypes(["extension"]);
+        const out = [];
+        for (const a of list) {
+            if (a.isSystem || a.hidden || a.isBuiltin) continue;
+            let action = false;
+            try {
+                const policy = WebExtensionPolicy.getByID(a.id);
+                const m = policy && policy.extension && policy.extension.manifest;
+                action = !!(m && (m.browser_action || m.action || m.page_action));
+            } catch (e) {}
+            const icons = a.icons || {};
+            out.push({
+                id: a.id,
+                name: a.name,
+                summary: a.description || "",
+                enabled: a.isActive,
+                icon: await toDataURL(win, a.iconURL || icons[64] || icons[48] || icons[32] || ""),
+                action,
+                options: !!a.optionsURL,
+            });
+        }
+        return out;
+    };
+    const sendAddons = async (win, q) => {
+        let installed = [], found = [];
+        try { installed = await installedAddons(win); } catch (e) { log("installed: " + e); }
+        try {
+            const url = q
+                ? `${AMO}/addons/search/?app=firefox&type=extension&q=${encodeURIComponent(q)}&page_size=25&lang=${amoLang()}`
+                : `${AMO}/addons/search/?app=firefox&type=extension&promoted=recommended&sort=users&page_size=25&lang=${amoLang()}`;
+            const data = await getJSON(url);
+            const have = new Set(installed.map(a => a.id));
+            found = (data.results || []).map(r => ({
+                guid: r.guid,
+                name: pickText(r.name, r.guid),
+                summary: pickText(r.summary, ""),
+                icon: r.icon_url || "",
+                users: r.average_daily_users || 0,
+                rating: r.ratings ? r.ratings.average : 0,
+                installed: have.has(r.guid),
+            }));
+        } catch (e) {
+            log("AMO: " + e);
+        }
+        send({ op: "nemo.addonsdata", q: q || "", installed, found });
+    };
+    const addonById = id => addons().getAddonByID(id);
+
+    Object.assign(commands, {
+        "nemo.homedata"() { sendHome(); },
+        "nemo.settings"() { sendSettings(); },
+        "nemo.set"(msg, win) {
+            const v = msg.value;
+            switch (msg.key) {
+                case "engine":
+                    Services.search.getEngineByName(v)
+                        .then(e => e && Services.search.setDefault(e, Ci.nsISearchService.CHANGE_REASON_USER))
+                        .then(sendSettings, e => log("engine: " + e));
+                    return;
+                case "tracking":
+                    Services.prefs.setStringPref("browser.contentblocking.category",
+                                                 v === "strict" ? "strict" : "standard");
+                    break;
+                case "fontScale":
+                    Services.prefs.setIntPref("font.size.systemFontScale", Math.max(50, Math.min(200, v | 0)));
+                    break;
+                case "alwaysPrivate":
+                    Services.prefs.setBoolPref("browser.privatebrowsing.autostart", !!v);
+                    break;
+                case "clear": {
+                    const cd = Ci.nsIClearDataService;
+                    let flags = 0;
+                    if (v && v.history) flags |= cd.CLEAR_HISTORY | cd.CLEAR_DOWNLOADS;
+                    if (v && v.cookies) flags |= cd.CLEAR_COOKIES | cd.CLEAR_DOM_STORAGES;
+                    if (v && v.cache) flags |= cd.CLEAR_ALL_CACHES;
+                    if (flags) {
+                        Services.clearData.deleteData(flags, {
+                            onDataDeleted() { send({ op: "nemo.toast", text: "Dados apagados" }); },
+                        });
+                    }
+                    return;
+                }
+                default:
+                    log("set: unknown key " + msg.key);
+                    return;
+            }
+            sendSettings();
+        },
+        "nemo.addons"(msg, win) { sendAddons(win, msg.q || ""); },
+        "nemo.addons.prepare"(msg) {
+            // What the user is about to grant, from AMO, before anything installs.
+            getJSON(`${AMO}/addons/addon/${encodeURIComponent(msg.guid)}/?app=firefox&lang=${amoLang()}`)
+                .then(r => {
+                    const file = r.current_version && r.current_version.file;
+                    send({
+                        op: "nemo.addons.confirm",
+                        guid: msg.guid,
+                        name: pickText(r.name, msg.guid),
+                        url: file ? file.url : "",
+                        permissions: file ? (file.permissions || []).concat(file.host_permissions || []) : [],
+                    });
+                })
+                .catch(e => send({ op: "nemo.toast", text: "Não deu pra buscar a extensão: " + e }));
+        },
+        "nemo.addons.install"(msg, win) {
+            if (!msg.url) return;
+            send({ op: "nemo.toast", text: "Instalando " + (msg.name || "extensão") + "..." });
+            addons().getInstallForURL(msg.url, { telemetryInfo: { source: "nemo" } })
+                .then(install => install.install())
+                .then(addon => {
+                    send({ op: "nemo.toast", text: (addon && addon.name ? addon.name : "Extensão") + " instalada" });
+                    sendAddons(win, "");
+                })
+                .catch(e => send({ op: "nemo.toast", text: "Falha ao instalar: " + e }));
+        },
+        "nemo.addons.toggle"(msg, win) {
+            addonById(msg.id).then(a => a && (msg.enabled ? a.enable() : a.disable()))
+                .then(() => sendAddons(win, ""), e => log("toggle: " + e));
+        },
+        "nemo.addons.remove"(msg, win) {
+            addonById(msg.id).then(a => a && a.uninstall())
+                .then(() => sendAddons(win, ""), e => log("remove: " + e));
+        },
+        "nemo.addons.options"(msg, win) {
+            addonById(msg.id).then(a => {
+                if (a && a.optionsURL) {
+                    win.gBrowser.selectedTab = win.gBrowser.addTrustedTab(a.optionsURL);
+                }
+            });
+        },
+        "nemo.addons.action"(msg, win) {
+            // The extension's toolbar button, pressed: its popup opens over the
+            // page, anchored at the bottom edge where the (1px) nav-bar is.
+            try {
+                const policy = WebExtensionPolicy.getByID(msg.id);
+                const ext = policy && policy.extension;
+                const { ExtensionParent } = ChromeUtils.importESModule(
+                    "resource://gre/modules/ExtensionParent.sys.mjs");
+                const g = ExtensionParent.apiManager.global;
+                const action = g.browserActionFor ? g.browserActionFor(ext) : null;
+                if (action && action.triggerAction) {
+                    action.triggerAction(win);
+                    return;
+                }
+                const m = ext.manifest;
+                const popup = (m.action || m.browser_action || {}).default_popup;
+                if (popup) {
+                    win.gBrowser.selectedTab = win.gBrowser.addTrustedTab(policy.getURL(popup));
+                }
+            } catch (e) {
+                log("action: " + e);
+            }
+        },
+    });
+
+    // hello also carries the phone's languages.
+    const helloBase = commands["nemo.hello"];
+    commands["nemo.hello"] = (msg, win) => {
+        helloBase(msg, win);
+        try { applyLanguages(msg.langs); } catch (e) { log("languages: " + e); }
+    };
+
     Services.obs.addObserver({
         observe(subject, topic, data) {
             let msg;

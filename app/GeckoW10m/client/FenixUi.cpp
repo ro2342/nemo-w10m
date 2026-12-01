@@ -7,11 +7,13 @@
 #include <winrt/Windows.Foundation.Metadata.h>
 #include <winrt/Windows.Security.Cryptography.h>
 #include <winrt/Windows.Storage.Streams.h>
+#include <winrt/Windows.System.UserProfile.h>
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
 #include <winrt/Windows.UI.Xaml.Shapes.h>
 
 #include <chrono>
+#include <cwctype>
 #include <functional>
 #include <limits>
 #include <string>
@@ -137,6 +139,27 @@ struct FenixUi::Impl {
   Grid listLayer{nullptr};
   TextBlock listTitle{nullptr};
   StackPanel listItems{nullptr};
+
+  // Round 2: home, settings, add-ons, dialog, toast.
+  Grid homeLayer{nullptr};
+  Grid homeTop{nullptr};
+  StackPanel homeRecent{nullptr};
+  TextBlock homeRecentTitle{nullptr};
+  Grid settingsLayer{nullptr};
+  TextBlock settingsTitle{nullptr};
+  StackPanel settingsBody{nullptr};
+  std::wstring settingsPage = L"main";
+  JsonObject settings{nullptr};
+  bool clearHistory = true, clearCookies = false, clearCache = true;
+  Grid addonsLayer{nullptr};
+  TextBox addonsSearch{nullptr};
+  StackPanel addonsBody{nullptr};
+  Grid dialogLayer{nullptr};
+  Border dialogCard{nullptr};
+  Border toast{nullptr};
+  TextBlock toastText{nullptr};
+  DispatcherTimer toastTimer{nullptr};
+  std::wstring themeMode = L"system";
 
   // ---- small builders ------------------------------------------------------
   void Themed(std::function<void()> apply) {
@@ -282,6 +305,7 @@ struct FenixUi::Impl {
     JsonObject o;
     o.Insert(L"op", JsonValue::CreateStringValue(L"nemo.hello"));
     o.Insert(L"dark", JsonValue::CreateBooleanValue(dark));
+    o.Insert(L"langs", PhoneLanguages());
     if (Send(o)) {
       Log::Write(L"nemo: hello sent to chrome");
     }
@@ -321,6 +345,17 @@ struct FenixUi::Impl {
       FillTabs(msg.GetNamedArray(L"tabs", JsonArray()));
     } else if (op == L"nemo.list") {
       FillList(msg.GetNamedArray(L"items", JsonArray()));
+    } else if (op == L"nemo.homedata") {
+      FillHome(msg);
+    } else if (op == L"nemo.settingsdata") {
+      settings = msg;
+      ShowSettings();
+    } else if (op == L"nemo.addonsdata") {
+      FillAddons(msg);
+    } else if (op == L"nemo.addons.confirm") {
+      ConfirmAddon(msg);
+    } else if (op == L"nemo.toast") {
+      Toast(std::wstring(msg.GetNamedString(L"text", L"")));
     } else if (op == L"nemo.suggestions") {
       if (editLayer.Visibility() == Visibility::Visible &&
           std::wstring(editBox.Text()) == std::wstring(msg.GetNamedString(L"text", L""))) {
@@ -460,6 +495,7 @@ struct FenixUi::Impl {
                                        : acorn::k_arrow_clockwise));
       desktopState.Text(desktop ? L"Ativado" : L"Desativado");
     }
+    if (homeLayer) UpdateHome();
   }
 
   Geometry PathData(std::wstring_view data) {
@@ -739,13 +775,12 @@ struct FenixUi::Impl {
     item(acorn::k_history, L"Histórico", [this]() { OpenList(L"history"); });
     item(acorn::k_download, L"Downloads",
          [this]() { MenuOpen(L"about:downloads"); });
-    item(acorn::k_extension, L"Extensões", [this]() { MenuOpen(L"about:addons"); });
+    item(acorn::k_extension, L"Extensões", [this]() { OpenAddons(); });
     item(acorn::k_find_in_page, L"Localizar na página",
          [this]() { MenuDo(L"nemo.find"); });
     item(acorn::k_device_desktop, L"Site para computador",
          [this]() { MenuDo(L"nemo.desktop"); }, &desktopState);
-    item(acorn::k_settings, L"Configurações",
-         [this]() { MenuOpen(L"about:preferences"); });
+    item(acorn::k_settings, L"Configurações", [this]() { OpenSettings(); });
 
     sheet.Child(list);
     menuLayer.Children().Append(sheet);
@@ -971,16 +1006,820 @@ struct FenixUi::Impl {
     }
   }
 
+  // ---- images --------------------------------------------------------------
+  void LoadImage(Image const& image, std::wstring const& source) {
+    if (source.empty()) return;
+    if (source.rfind(L"data:", 0) == 0) {
+      if (source.find(L";base64,") != std::wstring::npos &&
+          source.find(L"svg") == std::wstring::npos) {
+        LoadThumb(image, source);
+      }
+      return;
+    }
+    if (source.rfind(L"http", 0) == 0) {
+      try {
+        image.Source(Imaging::BitmapImage(winrt::Windows::Foundation::Uri(hstring(source))));
+      } catch (...) {
+      }
+    }
+  }
+
+  // A letter on a rounded square, with the real icon (if it loads) over it.
+  Grid Avatar(std::wstring const& name, std::wstring const& icon, double size,
+              double radius) {
+    Grid g;
+    g.Width(size);
+    g.Height(size);
+    Border bg;
+    bg.CornerRadius(CornerRadiusHelper::FromUniformRadius(radius));
+    bg.Background(Brush(pal->layer2));
+    g.Children().Append(bg);
+    std::wstring letter = L"?";
+    for (wchar_t c : name) {
+      if (iswalnum(c)) { letter = std::wstring(1, (wchar_t)towupper(c)); break; }
+    }
+    auto t = Label(letter, size * 0.4, true);
+    t.HorizontalAlignment(HorizontalAlignment::Center);
+    g.Children().Append(t);
+    Image img;
+    img.Width(size * 0.55);
+    img.Height(size * 0.55);
+    img.Stretch(Stretch::Uniform);
+    LoadImage(img, icon);
+    g.Children().Append(img);
+    return g;
+  }
+
+  static std::wstring HostOf(std::wstring const& u) {
+    auto s = u.find(L"://");
+    std::wstring h = s == std::wstring::npos ? u : u.substr(s + 3);
+    auto e = h.find_first_of(L"/?#");
+    if (e != std::wstring::npos) h = h.substr(0, e);
+    if (h.rfind(L"www.", 0) == 0) h = h.substr(4);
+    return h;
+  }
+
+  // ---- home (Fenix's homescreen) ---------------------------------------------
+  void BuildHome() {
+    homeLayer = Grid();
+    Grid::SetRow(homeLayer, 1);
+    Canvas::SetZIndex(homeLayer, 5);
+    homeLayer.Visibility(Visibility::Collapsed);
+    Themed([this]() { homeLayer.Background(Brush(pal->layer1)); });
+    StackPanel body;
+    body.Padding(ThicknessHelper::FromLengths(16, 24, 16, 24));
+
+    // Wordmark: no Firefox logo (Mozilla's trademark), the app's own name.
+    StackPanel mark;
+    mark.Orientation(Orientation::Horizontal);
+    mark.Margin(ThicknessHelper::FromLengths(4, 8, 0, 28));
+    Border dot;
+    dot.Width(36);
+    dot.Height(36);
+    dot.CornerRadius(CornerRadiusHelper::FromUniformRadius(18));
+    LinearGradientBrush grad;
+    grad.StartPoint({0, 0});
+    grad.EndPoint({1, 1});
+    for (auto [color, offset] : {std::pair{Rgb(0x9059FF), 0.0},
+                                 std::pair{Rgb(0xFF4AA2), 0.6},
+                                 std::pair{Rgb(0xFFBD4F), 1.0}}) {
+      GradientStop s;
+      s.Color(color);
+      s.Offset(offset);
+      grad.GradientStops().Append(s);
+    }
+    dot.Background(grad);
+    mark.Children().Append(dot);
+    auto word = Label(L"Nemo", 28);
+    word.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+    word.Margin(ThicknessHelper::FromLengths(12, 0, 0, 0));
+    mark.Children().Append(word);
+    body.Children().Append(mark);
+
+    homeTop = Grid();
+    for (int i = 0; i < 4; ++i) {
+      auto c = ColumnDefinition();
+      c.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+      homeTop.ColumnDefinitions().Append(c);
+    }
+    body.Children().Append(homeTop);
+
+    homeRecentTitle = Label(L"Visitados recentemente", 16);
+    homeRecentTitle.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+    homeRecentTitle.Margin(ThicknessHelper::FromLengths(4, 24, 0, 8));
+    homeRecentTitle.Visibility(Visibility::Collapsed);
+    body.Children().Append(homeRecentTitle);
+    homeRecent = StackPanel();
+    body.Children().Append(homeRecent);
+
+    homeLayer.Children().Append(Scroller(body));
+    root.Children().Append(homeLayer);
+  }
+
+  void UpdateHome() {
+    const bool show = chromeAnswered && IsHomeUrl() && !loading;
+    const bool was = homeLayer.Visibility() == Visibility::Visible;
+    homeLayer.Visibility(show ? Visibility::Visible : Visibility::Collapsed);
+    if (show && !was) Op(L"nemo.homedata");
+  }
+
+  void FillHome(JsonObject const& msg) {
+    homeTop.Children().Clear();
+    homeTop.RowDefinitions().Clear();
+    auto top = msg.GetNamedArray(L"top", JsonArray());
+    uint32_t i = 0;
+    for (auto const& v : top) {
+      auto o = v.GetObject();
+      std::wstring u(o.GetNamedString(L"url", L""));
+      std::wstring t(o.GetNamedString(L"title", L""));
+      std::wstring name = HostOf(u);
+      auto dotPos = name.find(L'.');
+      if (dotPos != std::wstring::npos && dotPos > 0) name = name.substr(0, dotPos);
+      if (!name.empty()) name[0] = (wchar_t)towupper(name[0]);
+      StackPanel tile;
+      tile.HorizontalAlignment(HorizontalAlignment::Center);
+      auto av = Avatar(name, std::wstring(o.GetNamedString(L"icon", L"")), 56, 12);
+      av.HorizontalAlignment(HorizontalAlignment::Center);
+      tile.Children().Append(av);
+      auto label = Label(name, 12, true);
+      label.HorizontalAlignment(HorizontalAlignment::Center);
+      label.MaxWidth(76);
+      label.Margin(ThicknessHelper::FromLengths(0, 6, 0, 0));
+      tile.Children().Append(label);
+      auto tap = Tap(tile, [this, u]() { Op(L"nemo.go", L"text", u); }, -1, 96);
+      if (i % 4 == 0) {
+        auto r = RowDefinition();
+        r.Height(GridLengthHelper::Auto());
+        homeTop.RowDefinitions().Append(r);
+      }
+      Grid::SetRow(tap, (int)(i / 4));
+      Grid::SetColumn(tap, (int)(i % 4));
+      homeTop.Children().Append(tap);
+      ++i;
+    }
+    homeRecent.Children().Clear();
+    auto recent = msg.GetNamedArray(L"recent", JsonArray());
+    homeRecentTitle.Visibility(recent.Size() ? Visibility::Visible : Visibility::Collapsed);
+    for (auto const& v : recent) {
+      auto o = v.GetObject();
+      std::wstring u(o.GetNamedString(L"url", L""));
+      std::wstring t(o.GetNamedString(L"title", L""));
+      Grid row;
+      auto c0 = ColumnDefinition();
+      c0.Width(GridLengthHelper::FromPixels(56));
+      auto c1 = ColumnDefinition();
+      c1.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+      row.ColumnDefinitions().Append(c0);
+      row.ColumnDefinitions().Append(c1);
+      row.Children().Append(Avatar(HostOf(u), std::wstring(o.GetNamedString(L"icon", L"")), 40, 8));
+      StackPanel texts;
+      texts.VerticalAlignment(VerticalAlignment::Center);
+      texts.Children().Append(Label(t.empty() ? u : t, 15));
+      texts.Children().Append(Label(HostOf(u), 13, true));
+      Grid::SetColumn(texts, 1);
+      row.Children().Append(texts);
+      homeRecent.Children().Append(Tap(row, [this, u]() { Op(L"nemo.go", L"text", u); }, -1, 60));
+    }
+  }
+
+  // ---- dialog and toast --------------------------------------------------------
+  void BuildDialog() {
+    dialogLayer = Layer(40);
+    Shapes::Rectangle scrim;
+    scrim.Fill(Brush(Rgb(0x000000, 0x88)));
+    scrim.Tapped([this](IInspectable const&, TappedRoutedEventArgs const& e) {
+      e.Handled(true);
+      CloseDialog();
+    });
+    dialogLayer.Children().Append(scrim);
+    dialogCard = Border();
+    dialogCard.VerticalAlignment(VerticalAlignment::Center);
+    dialogCard.Margin(ThicknessHelper::FromLengths(24, 0, 24, 0));
+    dialogCard.CornerRadius(CornerRadiusHelper::FromUniformRadius(12));
+    dialogCard.Padding(ThicknessHelper::FromLengths(20, 20, 12, 8));
+    dialogLayer.Children().Append(dialogCard);
+
+    toast = Border();
+    Grid::SetRow(toast, 1);
+    Canvas::SetZIndex(toast, 50);
+    toast.VerticalAlignment(VerticalAlignment::Bottom);
+    toast.HorizontalAlignment(HorizontalAlignment::Stretch);
+    toast.Margin(ThicknessHelper::FromLengths(12, 0, 12, 12));
+    toast.Padding(ThicknessHelper::FromLengths(16, 12, 16, 12));
+    toast.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
+    toast.Visibility(Visibility::Collapsed);
+    toastText = TextBlock();
+    toastText.FontSize(15);
+    toastText.TextWrapping(TextWrapping::Wrap);
+    toast.Child(toastText);
+    Themed([this]() {
+      toast.Background(Brush(dark ? Rgb(0xFBFBFE) : Rgb(0x2B2A33)));
+      toastText.Foreground(Brush(dark ? Rgb(0x15141A) : Rgb(0xFBFBFE)));
+    });
+    root.Children().Append(toast);
+    toastTimer = DispatcherTimer();
+    toastTimer.Interval(std::chrono::milliseconds(3500));
+    toastTimer.Tick([this](IInspectable const&, IInspectable const&) {
+      toastTimer.Stop();
+      toast.Visibility(Visibility::Collapsed);
+    });
+  }
+
+  void Toast(std::wstring const& text) {
+    toastText.Text(hstring(text));
+    toast.Visibility(Visibility::Visible);
+    toastTimer.Stop();
+    toastTimer.Start();
+  }
+
+  void OpenDialog(std::wstring const& heading, std::vector<UIElement> const& content,
+                  std::vector<std::pair<std::wstring, std::function<void()>>> buttons) {
+    dialogCard.Background(Brush(pal->layer2));
+    StackPanel stack;
+    auto t = Label(heading, 20);
+    t.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+    t.TextWrapping(TextWrapping::Wrap);
+    t.Margin(ThicknessHelper::FromLengths(0, 0, 8, 12));
+    stack.Children().Append(t);
+    for (auto const& c : content) stack.Children().Append(c);
+    StackPanel row;
+    row.Orientation(Orientation::Horizontal);
+    row.HorizontalAlignment(HorizontalAlignment::Right);
+    row.Margin(ThicknessHelper::FromLengths(0, 12, 0, 0));
+    for (auto& [label, action] : buttons) {
+      auto text = Label(label, 15);
+      text.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+      text.Foreground(Brush(pal->accent));
+      text.Margin(ThicknessHelper::FromLengths(12, 0, 12, 0));
+      auto fn = action;
+      row.Children().Append(Tap(text, [this, fn]() {
+        CloseDialog();
+        if (fn) fn();
+      }, -1, 44));
+    }
+    stack.Children().Append(row);
+    dialogCard.Child(stack);
+    dialogLayer.Visibility(Visibility::Visible);
+  }
+
+  void CloseDialog() { dialogLayer.Visibility(Visibility::Collapsed); }
+
+  TextBlock Para(std::wstring const& text, bool secondary = true) {
+    auto t = Label(text, 15, secondary);
+    t.TextWrapping(TextWrapping::Wrap);
+    t.TextTrimming(TextTrimming::None);
+    t.Margin(ThicknessHelper::FromLengths(0, 0, 8, 8));
+    return t;
+  }
+
+  // Fenix-style switch, drawn.
+  Grid Switch(bool on) {
+    Grid g;
+    g.Width(44);
+    g.Height(24);
+    g.VerticalAlignment(VerticalAlignment::Center);
+    Border track;
+    track.CornerRadius(CornerRadiusHelper::FromUniformRadius(12));
+    track.Background(Brush(on ? pal->accent : pal->divider));
+    g.Children().Append(track);
+    Shapes::Ellipse knob;
+    knob.Width(18);
+    knob.Height(18);
+    knob.Margin(ThicknessHelper::FromUniformLength(3));
+    knob.HorizontalAlignment(on ? HorizontalAlignment::Right : HorizontalAlignment::Left);
+    knob.Fill(Brush(Rgb(0xFFFFFF)));
+    g.Children().Append(knob);
+    return g;
+  }
+
+  // A settings row: title, optional subtitle, optional trailing element.
+  Grid SettingRow(std::wstring const& heading, std::wstring const& sub,
+                  std::function<void()> onTap, UIElement const& trailing = nullptr,
+                  std::wstring_view icon = {}) {
+    Grid row;
+    auto c0 = ColumnDefinition();
+    c0.Width(GridLengthHelper::FromPixels(icon.empty() ? 16 : 56));
+    auto c1 = ColumnDefinition();
+    c1.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+    auto c2 = ColumnDefinition();
+    c2.Width(GridLengthHelper::Auto());
+    row.ColumnDefinitions().Append(c0);
+    row.ColumnDefinitions().Append(c1);
+    row.ColumnDefinitions().Append(c2);
+    if (!icon.empty()) row.Children().Append(Icon(icon));
+    StackPanel texts;
+    texts.VerticalAlignment(VerticalAlignment::Center);
+    texts.Children().Append(Label(heading, 16));
+    if (!sub.empty()) texts.Children().Append(Label(sub, 13, true));
+    Grid::SetColumn(texts, 1);
+    row.Children().Append(texts);
+    if (trailing) {
+      auto fe = trailing.as<FrameworkElement>();
+      fe.Margin(ThicknessHelper::FromLengths(8, 0, 16, 0));
+      Grid::SetColumn(fe, 2);
+      row.Children().Append(trailing);
+    }
+    return Tap(row, std::move(onTap), -1, sub.empty() ? 52 : 64);
+  }
+
+  TextBlock Section(std::wstring const& text) {
+    auto t = Label(text, 14);
+    t.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+    t.Foreground(Brush(pal->accent));
+    t.Margin(ThicknessHelper::FromLengths(16, 20, 16, 6));
+    return t;
+  }
+
+  // ---- settings ----------------------------------------------------------------
+  void BuildSettings() {
+    settingsLayer = Layer(24);
+    Themed([this]() { settingsLayer.Background(Brush(pal->layer1)); });
+    auto r0 = RowDefinition();
+    r0.Height(GridLengthHelper::Auto());
+    auto r1 = RowDefinition();
+    r1.Height(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+    settingsLayer.RowDefinitions().Append(r0);
+    settingsLayer.RowDefinitions().Append(r1);
+    settingsLayer.Children().Append(Header(settingsTitle, [this]() { SettingsBack(); }));
+    settingsBody = StackPanel();
+    settingsBody.Padding(ThicknessHelper::FromLengths(0, 0, 0, 24));
+    auto scroller = Scroller(settingsBody);
+    Grid::SetRow(scroller, 1);
+    settingsLayer.Children().Append(scroller);
+  }
+
+  void OpenSettings() {
+    CloseAll();
+    settingsPage = L"main";
+    settingsTitle.Text(L"Configurações");
+    settingsBody.Children().Clear();
+    settingsLayer.Visibility(Visibility::Visible);
+    Op(L"nemo.settings");
+  }
+
+  void SettingsBack() {
+    if (settingsPage != L"main") {
+      settingsPage = L"main";
+      ShowSettings();
+    } else {
+      settingsLayer.Visibility(Visibility::Collapsed);
+    }
+  }
+
+  void SetPref(std::wstring const& key, JsonValue const& value) {
+    JsonObject o;
+    o.Insert(L"op", JsonValue::CreateStringValue(L"nemo.set"));
+    o.Insert(L"key", JsonValue::CreateStringValue(hstring(key)));
+    o.Insert(L"value", value);
+    Send(o);
+  }
+
+  std::wstring ThemeLabel() const {
+    if (themeMode == L"light") return L"Claro";
+    if (themeMode == L"dark") return L"Escuro";
+    return L"Seguir o celular";
+  }
+
+  void Choices(std::wstring const& heading,
+               std::vector<std::pair<std::wstring, std::wstring>> const& options,
+               std::wstring const& current,
+               std::function<void(std::wstring const&)> pick) {
+    settingsTitle.Text(hstring(heading));
+    settingsBody.Children().Clear();
+    for (auto const& [value, label] : options) {
+      Grid mark;
+      mark.Width(24);
+      if (value == current) {
+        auto check = Label(L"✓", 20);
+        check.Foreground(Brush(pal->accent));
+        mark.Children().Append(check);
+      }
+      auto v = value;
+      settingsBody.Children().Append(SettingRow(label, L"", [this, v, pick]() {
+        pick(v);
+        settingsPage = L"main";
+        ShowSettings();
+      }, mark));
+    }
+  }
+
+  void ShowSettings() {
+    if (settingsLayer.Visibility() != Visibility::Visible || !settings) return;
+    auto& s = settings;
+    const std::wstring engine(s.GetNamedString(L"engine", L""));
+    const std::wstring tracking(s.GetNamedString(L"tracking", L"standard"));
+    const int font = (int)s.GetNamedNumber(L"fontScale", 100);
+    const bool alwaysPrivate = s.GetNamedBoolean(L"alwaysPrivate", false);
+
+    if (settingsPage == L"engine") {
+      std::vector<std::pair<std::wstring, std::wstring>> opts;
+      for (auto const& v : s.GetNamedArray(L"engines", JsonArray())) {
+        std::wstring n(v.GetString());
+        opts.push_back({n, n});
+      }
+      Choices(L"Mecanismo de pesquisa", opts, engine, [this](std::wstring const& v) {
+        SetPref(L"engine", JsonValue::CreateStringValue(hstring(v)));
+      });
+      return;
+    }
+    if (settingsPage == L"theme") {
+      Choices(L"Tema", {{L"system", L"Seguir o celular"}, {L"light", L"Claro"}, {L"dark", L"Escuro"}},
+              themeMode, [this](std::wstring const& v) {
+                themeMode = v;
+                winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values().Insert(
+                    L"nemo.theme", box_value(hstring(v)));
+                const bool was = dark;
+                ReadTheme();
+                if (dark != was) ApplyTheme();
+              });
+      return;
+    }
+    if (settingsPage == L"font") {
+      std::vector<std::pair<std::wstring, std::wstring>> opts;
+      for (int p : {80, 90, 100, 110, 125, 150, 175, 200}) {
+        opts.push_back({std::to_wstring(p), std::to_wstring(p) + L"%"});
+      }
+      Choices(L"Tamanho do texto", opts, std::to_wstring(font), [this](std::wstring const& v) {
+        SetPref(L"fontScale", JsonValue::CreateNumberValue(_wtoi(v.c_str())));
+      });
+      return;
+    }
+    if (settingsPage == L"tracking") {
+      Choices(L"Proteção contra rastreamento",
+              {{L"standard", L"Padrão"}, {L"strict", L"Rigorosa"}}, tracking,
+              [this](std::wstring const& v) {
+                SetPref(L"tracking", JsonValue::CreateStringValue(hstring(v)));
+              });
+      return;
+    }
+    if (settingsPage == L"clear") {
+      settingsTitle.Text(L"Apagar dados de navegação");
+      settingsBody.Children().Clear();
+      auto toggle = [this](std::wstring const& label, bool& flag) {
+        bool* f = &flag;
+        settingsBody.Children().Append(SettingRow(label, L"", [this, f]() {
+          *f = !*f;
+          ShowSettings();
+        }, Switch(flag)));
+      };
+      toggle(L"Histórico de navegação e downloads", clearHistory);
+      toggle(L"Cookies e dados de sites", clearCookies);
+      toggle(L"Imagens e arquivos em cache", clearCache);
+      Border btn;
+      btn.Height(44);
+      btn.Margin(ThicknessHelper::FromLengths(16, 16, 16, 0));
+      btn.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
+      btn.Background(Brush(pal->accent));
+      auto bl = Label(L"Apagar dados", 16);
+      bl.Foreground(Brush(pal->onAccent));
+      bl.HorizontalAlignment(HorizontalAlignment::Center);
+      btn.Child(bl);
+      settingsBody.Children().Append(Tap(btn, [this]() {
+        JsonObject v;
+        v.Insert(L"history", JsonValue::CreateBooleanValue(clearHistory));
+        v.Insert(L"cookies", JsonValue::CreateBooleanValue(clearCookies));
+        v.Insert(L"cache", JsonValue::CreateBooleanValue(clearCache));
+        SetPref(L"clear", v);
+        settingsPage = L"main";
+        ShowSettings();
+      }, -1, 60));
+      return;
+    }
+
+    settingsTitle.Text(L"Configurações");
+    auto& b = settingsBody;
+    b.Children().Clear();
+    b.Children().Append(Section(L"Geral"));
+    b.Children().Append(SettingRow(L"Mecanismo de pesquisa", engine,
+                                   [this]() { settingsPage = L"engine"; ShowSettings(); }, nullptr,
+                                   acorn::k_search));
+    b.Children().Append(SettingRow(L"Tema", ThemeLabel(),
+                                   [this]() { settingsPage = L"theme"; ShowSettings(); }, nullptr,
+                                   acorn::k_globe));
+    b.Children().Append(SettingRow(L"Tamanho do texto", std::to_wstring(font) + L"%",
+                                   [this]() { settingsPage = L"font"; ShowSettings(); }, nullptr,
+                                   acorn::k_find_in_page));
+    b.Children().Append(Section(L"Privacidade e segurança"));
+    b.Children().Append(SettingRow(L"Proteção contra rastreamento",
+                                   tracking == L"strict" ? L"Rigorosa" : L"Padrão",
+                                   [this]() { settingsPage = L"tracking"; ShowSettings(); }, nullptr,
+                                   acorn::k_lock));
+    b.Children().Append(SettingRow(L"Sempre usar navegação privada",
+                                   L"Vale depois de reabrir o app",
+                                   [this, alwaysPrivate]() {
+                                     SetPref(L"alwaysPrivate", JsonValue::CreateBooleanValue(!alwaysPrivate));
+                                   },
+                                   Switch(alwaysPrivate), acorn::k_private_mode));
+    b.Children().Append(SettingRow(L"Apagar dados de navegação", L"",
+                                   [this]() { settingsPage = L"clear"; ShowSettings(); }, nullptr,
+                                   acorn::k_cross));
+    b.Children().Append(Section(L"Avançado"));
+    b.Children().Append(SettingRow(L"Extensões", L"", [this]() { OpenAddons(); }, nullptr,
+                                   acorn::k_extension));
+    b.Children().Append(SettingRow(L"Configurações completas do motor", L"about:preferences",
+                                   [this]() {
+                                     settingsLayer.Visibility(Visibility::Collapsed);
+                                     Op(L"nemo.open", L"url", L"about:preferences");
+                                   }, nullptr, acorn::k_settings));
+    b.Children().Append(Section(L"Sobre"));
+    b.Children().Append(SettingRow(
+        L"Nemo " + std::wstring(s.GetNamedString(L"version", L"")),
+        L"Motor Gecko " + std::wstring(s.GetNamedString(L"engineVersion", L"")) + L" · idioma " +
+            std::wstring(s.GetNamedString(L"appLocale", L"")),
+        nullptr, nullptr, acorn::k_globe));
+  }
+
+  // ---- add-ons -------------------------------------------------------------------
+  void BuildAddons() {
+    addonsLayer = Layer(25);
+    Themed([this]() { addonsLayer.Background(Brush(pal->layer1)); });
+    auto r0 = RowDefinition();
+    r0.Height(GridLengthHelper::Auto());
+    auto r1 = RowDefinition();
+    r1.Height(GridLengthHelper::Auto());
+    auto r2 = RowDefinition();
+    r2.Height(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+    addonsLayer.RowDefinitions().Append(r0);
+    addonsLayer.RowDefinitions().Append(r1);
+    addonsLayer.RowDefinitions().Append(r2);
+    TextBlock title{nullptr};
+    addonsLayer.Children().Append(
+        Header(title, [this]() { addonsLayer.Visibility(Visibility::Collapsed); }));
+    title.Text(L"Extensões");
+
+    Border field;
+    field.Height(40);
+    field.Margin(ThicknessHelper::FromLengths(16, 0, 16, 8));
+    field.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
+    Themed([this, field]() { field.Background(Brush(pal->field)); });
+    addonsSearch = TextBox();
+    addonsSearch.FontSize(16);
+    addonsSearch.BorderThickness(ThicknessHelper::FromUniformLength(0));
+    addonsSearch.VerticalAlignment(VerticalAlignment::Center);
+    addonsSearch.Padding(ThicknessHelper::FromLengths(12, 6, 12, 6));
+    addonsSearch.PlaceholderText(L"Procurar extensões");
+    StyleField(addonsSearch);
+    addonsSearch.GotFocus([](IInspectable const&, RoutedEventArgs const&) {
+      EngineView::SetNativeFieldFocused(true);
+    });
+    addonsSearch.LostFocus([](IInspectable const&, RoutedEventArgs const&) {
+      EngineView::SetNativeFieldFocused(false);
+    });
+    addonsSearch.KeyDown([this](IInspectable const&, KeyRoutedEventArgs const& e) {
+      if (e.Key() == winrt::Windows::System::VirtualKey::Enter) {
+        e.Handled(true);
+        try { InputPane::GetForCurrentView().TryHide(); } catch (...) {}
+        LoadAddons(std::wstring(addonsSearch.Text()));
+      }
+    });
+    field.Child(addonsSearch);
+    Grid::SetRow(field, 1);
+    addonsLayer.Children().Append(field);
+
+    addonsBody = StackPanel();
+    addonsBody.Padding(ThicknessHelper::FromLengths(0, 0, 0, 24));
+    auto scroller = Scroller(addonsBody);
+    Grid::SetRow(scroller, 2);
+    addonsLayer.Children().Append(scroller);
+  }
+
+  void LoadAddons(std::wstring const& q) {
+    addonsBody.Children().Clear();
+    auto wait = Label(L"Carregando...", 15, true);
+    wait.Margin(ThicknessHelper::FromLengths(16, 16, 16, 16));
+    addonsBody.Children().Append(wait);
+    Op(L"nemo.addons", L"q", q);
+  }
+
+  void OpenAddons() {
+    CloseAll();
+    addonsSearch.Text(L"");
+    addonsLayer.Visibility(Visibility::Visible);
+    LoadAddons(L"");
+  }
+
+  static std::wstring PermissionText(std::wstring const& p) {
+    if (p == L"<all_urls>" || p == L"*://*/*" || p == L"http://*/*" || p == L"https://*/*")
+      return L"Acessar seus dados em todos os sites";
+    if (p == L"tabs") return L"Acessar as abas do navegador";
+    if (p == L"history") return L"Acessar o histórico de navegação";
+    if (p == L"bookmarks") return L"Ler e alterar favoritos";
+    if (p == L"downloads") return L"Baixar arquivos e ler o histórico de downloads";
+    if (p == L"clipboardWrite") return L"Colocar dados na área de transferência";
+    if (p == L"clipboardRead") return L"Ler dados da área de transferência";
+    if (p == L"notifications") return L"Mostrar notificações";
+    if (p == L"privacy") return L"Ler e alterar configurações de privacidade";
+    if (p == L"webNavigation") return L"Acessar a atividade do navegador ao navegar";
+    if (p == L"geolocation") return L"Acessar sua localização";
+    if (p == L"storage" || p == L"alarms" || p == L"contextMenus" || p == L"menus" ||
+        p == L"webRequest" || p == L"webRequestBlocking" || p == L"activeTab" ||
+        p == L"scripting" || p == L"unlimitedStorage" || p == L"cookies" ||
+        p == L"declarativeNetRequest" || p == L"dns")
+      return L"";
+    if (p.find(L"://") != std::wstring::npos) return L"Acessar seus dados em " + HostOf(p);
+    return p;
+  }
+
+  void FillAddons(JsonObject const& msg) {
+    if (addonsLayer.Visibility() != Visibility::Visible) return;
+    addonsBody.Children().Clear();
+    auto installed = msg.GetNamedArray(L"installed", JsonArray());
+    auto found = msg.GetNamedArray(L"found", JsonArray());
+    const bool searching = !std::wstring(msg.GetNamedString(L"q", L"")).empty();
+    if (installed.Size()) {
+      addonsBody.Children().Append(Section(L"Instaladas"));
+      for (auto const& v : installed) {
+        auto a = v.GetObject();
+        const std::wstring id(a.GetNamedString(L"id", L""));
+        const std::wstring name(a.GetNamedString(L"name", L""));
+        const bool enabled = a.GetNamedBoolean(L"enabled", true);
+        const bool action = a.GetNamedBoolean(L"action", false);
+        const bool options = a.GetNamedBoolean(L"options", false);
+        Grid row;
+        auto c0 = ColumnDefinition();
+        c0.Width(GridLengthHelper::FromPixels(64));
+        auto c1 = ColumnDefinition();
+        c1.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+        auto c2 = ColumnDefinition();
+        c2.Width(GridLengthHelper::Auto());
+        row.ColumnDefinitions().Append(c0);
+        row.ColumnDefinitions().Append(c1);
+        row.ColumnDefinitions().Append(c2);
+        row.Children().Append(Avatar(name, std::wstring(a.GetNamedString(L"icon", L"")), 40, 8));
+        StackPanel texts;
+        texts.VerticalAlignment(VerticalAlignment::Center);
+        texts.Children().Append(Label(name, 16));
+        texts.Children().Append(Label(enabled ? L"Ativada" : L"Desativada", 13, true));
+        Grid::SetColumn(texts, 1);
+        row.Children().Append(texts);
+        auto sw = Tap(Switch(enabled), [this, id, enabled]() {
+          JsonObject o;
+          o.Insert(L"op", JsonValue::CreateStringValue(L"nemo.addons.toggle"));
+          o.Insert(L"id", JsonValue::CreateStringValue(hstring(id)));
+          o.Insert(L"enabled", JsonValue::CreateBooleanValue(!enabled));
+          Send(o);
+        }, 64, 56);
+        Grid::SetColumn(sw, 2);
+        row.Children().Append(sw);
+        addonsBody.Children().Append(Tap(row, [this, id, name, action, options]() {
+          std::vector<std::pair<std::wstring, std::function<void()>>> buttons;
+          buttons.push_back({L"Remover", [this, id]() { Op(L"nemo.addons.remove", L"id", id); }});
+          if (options) buttons.push_back({L"Opções", [this, id]() {
+            addonsLayer.Visibility(Visibility::Collapsed);
+            Op(L"nemo.addons.options", L"id", id);
+          }});
+          if (action) buttons.push_back({L"Abrir", [this, id]() {
+            addonsLayer.Visibility(Visibility::Collapsed);
+            Op(L"nemo.addons.action", L"id", id);
+          }});
+          OpenDialog(name, {Para(L"O que fazer com esta extensão?")}, buttons);
+        }, -1, 64));
+      }
+    }
+    addonsBody.Children().Append(Section(searching ? L"Resultados" : L"Recomendadas"));
+    if (found.Size() == 0) {
+      addonsBody.Children().Append(
+          Para(L"Nada encontrado. Confira a conexão ou tente outro nome.", true));
+    }
+    for (auto const& v : found) {
+      auto a = v.GetObject();
+      const std::wstring guid(a.GetNamedString(L"guid", L""));
+      const std::wstring name(a.GetNamedString(L"name", L""));
+      const std::wstring summary(a.GetNamedString(L"summary", L""));
+      const bool have = a.GetNamedBoolean(L"installed", false);
+      const int users = (int)a.GetNamedNumber(L"users", 0);
+      Grid row;
+      auto c0 = ColumnDefinition();
+      c0.Width(GridLengthHelper::FromPixels(64));
+      auto c1 = ColumnDefinition();
+      c1.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+      auto c2 = ColumnDefinition();
+      c2.Width(GridLengthHelper::Auto());
+      row.ColumnDefinitions().Append(c0);
+      row.ColumnDefinitions().Append(c1);
+      row.ColumnDefinitions().Append(c2);
+      row.Children().Append(Avatar(name, std::wstring(a.GetNamedString(L"icon", L"")), 40, 8));
+      StackPanel texts;
+      texts.VerticalAlignment(VerticalAlignment::Center);
+      texts.Children().Append(Label(name, 16));
+      auto sum = Label(summary, 13, true);
+      texts.Children().Append(sum);
+      std::wstring meta = users >= 1000 ? std::to_wstring(users / 1000) + L" mil usuários"
+                                        : std::to_wstring(users) + L" usuários";
+      texts.Children().Append(Label(meta, 12, true));
+      Grid::SetColumn(texts, 1);
+      row.Children().Append(texts);
+      UIElement trailing{nullptr};
+      if (have) {
+        auto done = Label(L"Instalada", 13, true);
+        done.Margin(ThicknessHelper::FromLengths(8, 0, 16, 0));
+        trailing = done;
+      } else {
+        auto plus = Icon(acorn::k_plus);
+        plus.Fill(Brush(pal->accent));
+        trailing = Tap(plus, [this, guid]() {
+          Toast(L"Buscando detalhes...");
+          Op(L"nemo.addons.prepare", L"guid", guid);
+        }, 56, 56);
+      }
+      Grid::SetColumn(trailing.as<FrameworkElement>(), 2);
+      row.Children().Append(trailing);
+      addonsBody.Children().Append(Tap(row, [this, guid, have]() {
+        if (!have) {
+          Toast(L"Buscando detalhes...");
+          Op(L"nemo.addons.prepare", L"guid", guid);
+        }
+      }, -1, 76));
+    }
+  }
+
+  void ConfirmAddon(JsonObject const& msg) {
+    const std::wstring name(msg.GetNamedString(L"name", L""));
+    const std::wstring xpi(msg.GetNamedString(L"url", L""));
+    if (xpi.empty()) {
+      Toast(L"Essa extensão não tem versão compatível.");
+      return;
+    }
+    std::vector<UIElement> body;
+    std::vector<std::wstring> seen;
+    for (auto const& v : msg.GetNamedArray(L"permissions", JsonArray())) {
+      std::wstring t = PermissionText(std::wstring(v.GetString()));
+      if (t.empty()) continue;
+      bool dup = false;
+      for (auto const& s : seen) dup = dup || s == t;
+      if (dup) continue;
+      seen.push_back(t);
+    }
+    if (seen.empty()) {
+      body.push_back(Para(L"Ela não pede permissões especiais."));
+    } else {
+      body.push_back(Para(L"Ela vai poder:", false));
+      for (auto const& t : seen) body.push_back(Para(L"• " + t));
+    }
+    OpenDialog(L"Adicionar " + name + L"?", body,
+               {{L"Cancelar", nullptr},
+                {L"Adicionar", [this, xpi, name]() {
+                   JsonObject o;
+                   o.Insert(L"op", JsonValue::CreateStringValue(L"nemo.addons.install"));
+                   o.Insert(L"url", JsonValue::CreateStringValue(hstring(xpi)));
+                   o.Insert(L"name", JsonValue::CreateStringValue(hstring(name)));
+                   Send(o);
+                 }}});
+  }
+
+  void StyleField(TextBox const& box) {
+    Themed([this, box]() {
+      auto res = box.Resources();
+      const Color clear = Rgb(0, 0);
+      for (auto key : {L"TextControlBackground", L"TextControlBackgroundPointerOver",
+                       L"TextControlBackgroundFocused", L"TextControlBackgroundDisabled",
+                       L"TextControlBorderBrush", L"TextControlBorderBrushPointerOver",
+                       L"TextControlBorderBrushFocused"}) {
+        res.Insert(box_value(key), Brush(clear));
+      }
+      for (auto key : {L"TextControlForeground", L"TextControlForegroundPointerOver",
+                       L"TextControlForegroundFocused"}) {
+        res.Insert(box_value(key), Brush(pal->text));
+      }
+      res.Insert(box_value(L"TextControlPlaceholderForeground"), Brush(pal->text2));
+      res.Insert(box_value(L"TextControlPlaceholderForegroundFocused"), Brush(pal->text2));
+      res.Insert(box_value(L"TextControlSelectionHighlightColor"), Brush(pal->accent));
+      box.RequestedTheme(dark ? ElementTheme::Dark : ElementTheme::Light);
+      box.Foreground(Brush(pal->text));
+    });
+  }
+
+  static JsonArray PhoneLanguages() {
+    JsonArray langs;
+    try {
+      for (auto const& l :
+           winrt::Windows::System::UserProfile::GlobalizationPreferences::Languages()) {
+        langs.Append(JsonValue::CreateStringValue(l));
+      }
+    } catch (...) {
+    }
+    return langs;
+  }
+
   // ---- common --------------------------------------------------------------
   void CloseAll() {
     if (editLayer.Visibility() == Visibility::Visible) CloseEdit();
     menuLayer.Visibility(Visibility::Collapsed);
     tabsLayer.Visibility(Visibility::Collapsed);
     listLayer.Visibility(Visibility::Collapsed);
+    settingsLayer.Visibility(Visibility::Collapsed);
+    addonsLayer.Visibility(Visibility::Collapsed);
+    dialogLayer.Visibility(Visibility::Collapsed);
   }
 
   bool OnBack() {
+    if (dialogLayer.Visibility() == Visibility::Visible) { CloseDialog(); return true; }
     if (editLayer.Visibility() == Visibility::Visible) { CloseEdit(); return true; }
+    if (addonsLayer.Visibility() == Visibility::Visible) {
+      addonsLayer.Visibility(Visibility::Collapsed);
+      return true;
+    }
+    if (settingsLayer.Visibility() == Visibility::Visible) { SettingsBack(); return true; }
     if (menuLayer.Visibility() == Visibility::Visible) {
       menuLayer.Visibility(Visibility::Collapsed);
       return true;
@@ -997,6 +1836,11 @@ struct FenixUi::Impl {
   }
 
   void ReadTheme() {
+    if (themeMode == L"light" || themeMode == L"dark") {
+      dark = themeMode == L"dark";
+      pal = dark ? &kDark : &kLight;
+      return;
+    }
     bool now = true;
     try {
       auto bg = uiSettings.GetColorValue(
@@ -1059,12 +1903,22 @@ FenixUi::FenixUi(Grid const& root, int toolbarRow, int rowCount)
   gImpl = &m;
 
   m.uiSettings = UISettings();
+  try {
+    auto saved = winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values().TryLookup(
+        L"nemo.theme");
+    if (saved) m.themeMode = std::wstring(unbox_value<hstring>(saved));
+  } catch (...) {
+  }
   m.ReadTheme();
+  m.BuildHome();
   m.BuildToolbar();
   m.BuildEdit();
   m.BuildMenu();
   m.BuildTabs();
   m.BuildList();
+  m.BuildSettings();
+  m.BuildAddons();
+  m.BuildDialog();
   m.WireShare();
   m.ApplyTheme();
 

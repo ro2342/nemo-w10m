@@ -1,0 +1,46 @@
+// nemo-w10m: the desktop Firefox pieces a phone browser does not need, off.
+// The browser window itself (browser.xhtml) stays: tabs and extensions are
+// built on it. What goes is what it would otherwise load, run or fetch.
+
+// Home and new tab: blank (the native Fenix home is drawn over it), so
+// Firefox's activity-stream page -- React, feeds, telemetry -- never loads.
+pref("browser.startup.homepage", "about:blank");
+pref("browser.newtabpage.enabled", false);
+pref("browser.newtab.preload", false);
+pref("browser.newtabpage.activity-stream.feeds.topsites", false);
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.newtabpage.activity-stream.feeds.snippets", false);
+pref("browser.newtabpage.activity-stream.telemetry", false);
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+
+// Desktop-only features.
+pref("extensions.pocket.enabled", false);
+pref("browser.tabs.firefox-view", false);
+pref("browser.tabs.hoverPreview.enabled", false);
+pref("browser.ml.enable", false);
+pref("browser.ml.chat.enabled", false);
+pref("browser.shopping.experience2023.enabled", false);
+pref("browser.translations.automaticallyPopup", false);
+pref("browser.uitour.enabled", false);
+pref("browser.discovery.enabled", false);
+pref("extensions.htmlaboutaddons.recommendations.enabled", false);
+pref("browser.urlbar.quicksuggest.enabled", false);
+pref("browser.urlbar.suggest.trending", false);
+pref("identity.fxaccounts.enabled", false);
+pref("browser.preferences.moreFromMozilla", false);
+
+// Telemetry and studies.
+pref("toolkit.telemetry.enabled", false);
+pref("toolkit.telemetry.unified", false);
+pref("toolkit.telemetry.archive.enabled", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("datareporting.policy.dataSubmissionEnabled", false);
+pref("app.shield.optoutstudies.enabled", false);
+pref("app.normandy.enabled", false);
+pref("browser.ping-centre.telemetry", false);
+
+// Fewer background writes and connections.
+pref("browser.sessionstore.interval", 60000);
+pref("browser.places.speculativeConnect.enabled", false);
+pref("network.http.speculative-parallel-limit", 0);
