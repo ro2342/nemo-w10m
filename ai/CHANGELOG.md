@@ -81,3 +81,41 @@ evitando instalar ferramentas ARM32/MozillaBuild/LLVM/Rust localmente e evitando
   Pra isso o workflow agora copia o appx versionado pra `Nemo_ARM.appx` e sobe os dois.
 - Versão mostrada via XMLHttpRequest na API do GitHub (EdgeHTML do W10M aceita), com fallback "a mais recente".
 - A pedido do Rod, status/porcentagem do projeto NÃO vai na página.
+
+## 2026-12-01 — Interface nativa XAML estilo Fenix (1ª versão)
+
+**Contexto:** Rod testou a v155.0.1.8/9 no 950 XL: abre (valida o `gecko_abi.h`) e "melhorou muito",
+mas quer a MESMA interface do Firefox for Android. Escolheu (AskUserQuestion) nativo em XAML em vez de
+recriar dentro do Gecko, e tema seguindo o celular.
+
+**Descoberta-chave:** já existia uma ponte JSON bidirecional shell↔chrome (`gecko_w10m_set_bridge_sink` /
+`gecko_w10m_bridge_reply`, observers `gecko-w10m-bridge` e `gecko-w10m-bridge-reply`), usada pelo DRM e pelo
+botão Voltar. A interface nativa usa essa mesma ponte com ops `nemo.*` → **sem recompilar o motor**.
+
+**Shell (C++/WinRT, código, sem XAML markup):**
+- `client/FenixUi.{h,cpp}`: barra inferior 56px (pílula de endereço 40px com cadeado, contador de abas
+  quadrado arredondado, menu ⋮), barra de progresso em gradiente violeta→rosa→laranja; editor de endereço
+  em tela cheia acima do teclado, sugestões do histórico + linha de pesquisa; menu ⋮ em bottom sheet
+  (voltar/avançar/favoritar/compartilhar/recarregar + Nova aba, Favoritos, Histórico, Downloads,
+  Extensões, Localizar na página, Site para computador, Configurações); bandeja de abas em grade 2 colunas
+  com miniaturas + FAB "+"; telas de Favoritos/Histórico. Compartilhar usa o DataTransferManager do Windows.
+- Tema: `UISettings` (fundo claro/escuro do sistema) → paletas Acorn dark/light; também manda
+  `nemo.theme` pro Gecko (`layout.css.prefers-color-scheme.content-override`). Status bar acompanha.
+- `client/AcornIcons.h`: 23 ícones `mozac_ic_*_24` do repo mozilla-firefox/firefox (MPL-2.0) convertidos
+  de VectorDrawable pra path XAML (F0/F1 conforme fillType). Ícone = `Path` via `XamlReader::Load`, Stretch None.
+- Toques: `Tap()` próprio (Grid + Tapped + estado pressionado) em vez do template de Button do W10M.
+- `DrmBridge`: `SetNemoSink` (ops `nemo.` vão pro FenixUi, marshalled pro UI thread) e `SendRaw`.
+- `EngineView`: `SetNativeFieldFocused` (teclado do campo nativo não encolhe a área do Gecko nem deixa o
+  text sink roubar o foco) e `SetBackInterceptor` (Voltar fecha editor/menu/listas/abas antes do Gecko).
+- Hello: o shell manda `nemo.hello` a cada 1,5 s até chegar o primeiro `nemo.state`. Só aí o Gecko esconde
+  as próprias barras (`[nemo-native]` + CSS em `nemo/chrome/fenix.css`) → se algo falhar, a interface
+  antiga continua lá. Em tela cheia (vídeo) a barra nativa some.
+
+**Chrome (JS):** `nemo/chrome/nemo-ui.js`, carregado por `loadSubScript` no fim do autoconfig depois do
+`autoRegister`. Implementa go/back/forward/reload/stop/home/newtab/select/close/tabs/bookmark/find/open/
+history/bookmarks/suggest/desktop/theme; manda `nemo.state` (url, host, título, loading, progress,
+back/forward, secure, tabs, bookmarked, desktop). Miniaturas via `WindowGlobalParent.drawSnapshot` →
+canvas → JPEG data URL (240px). Listas via SQL no `places.sqlite` (`PlacesUtils.promiseDBConnection`).
+`gecko_desktop_sites()` do autoconfig agora relê `gecko.desktop.hosts` a cada requisição (toggle ao vivo).
+
+**CI:** branches `dev/**` compilam sem publicar release (release só em master). Compilou de primeira.

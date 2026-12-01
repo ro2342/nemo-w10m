@@ -2,9 +2,9 @@
 
 ## Estado atual
 
-**1º build verde:** release `v155.0.1.8` (https://github.com/ro2342/nemo-w10m/releases/tag/v155.0.1.8),
-com tema estilo Fenix (`nemo/chrome/fenix.css`) e Segoe UI 18. **Ainda não testado no aparelho.**
-O bootstrap usa `gecko_abi.h` (ABI declarada à mão) — o 1º teste no 950 XL é o que valida isso.
+**Interface nativa estilo Firefox for Android (XAML)** — 1ª versão compilada, ainda não testada no 950 XL.
+Rod confirmou que a versão só-CSS (v155.0.1.8/9) abre no aparelho e "melhorou muito", mas pediu a MESMA
+interface do Android → escolheu **nativo em XAML** com tema **seguindo o celular**.
 
 ## Próximos passos
 
@@ -15,11 +15,11 @@ Estratégia de build decidida: **GitHub Actions, sem compilar o motor**. O CI ba
 (xul.dll + omni.ja) e só compila o shell XAML + reempacota com os arquivos de chrome/prefs nossos.
 Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
-1. **Rod:** instalar `Nemo.cer` + `Nemo_155.0.1.8_ARM.appx` no 950 XL e dizer: abre? como ficou o tamanho?
-   Se fechar sozinho: mandar `gecko.log` da pasta LocalState do app (Interop Tools / Device Portal).
-2. Ajustar `nemo/chrome/fenix.css` conforme o que aparecer na tela.
-3. Issue #2 upstream: idioma do celular como padrão.
-4. Fase grande: trocar: janela chrome mínima (estilo `geckoview.xhtml`) + interface XAML estilo Fenix.
+1. **Rod:** instalar a release nova pela página (https://ro2342.github.io/nemo-w10m/) e mandar prints:
+   barra de baixo, menu ⋮, abas, editar endereço. Se fechar: `gecko.log` da LocalState.
+2. Corrigir o que aparecer na tela (medidas, cores, comportamento) — rodadas com print.
+3. Depois: página inicial nativa do Fenix (atalhos/recentes), configurações nativas, abas privadas,
+   esconder barra ao rolar, idioma do celular (issue #2).
 
 ## Diagnóstico (2026-12-01)
 
@@ -30,6 +30,7 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
 ## Entregas (índice)
 
+- 2026-12-01 — Interface nativa XAML estilo Fenix (barra, menu, abas, favoritos/histórico, editor com sugestões), ícones Acorn, ponte `nemo.*`. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Fork `ro2342/nemo-w10m` criado, diagnóstico inicial, CLAUDE.md/PROGRESS.md. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Página de download (GitHub Pages, branch `gh-pages`): https://ro2342.github.io/nemo-w10m/ ; releases passam a ter `Nemo_ARM.appx` (nome fixo). Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — 1º release verde `v155.0.1.8` + tema Fenix (`nemo/chrome/fenix.css`). Detalhe: `ai/CHANGELOG.md`.

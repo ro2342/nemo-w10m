@@ -27,6 +27,17 @@ grandes, e sem o peso da interface desktop do Firefox.
 | User-agent | `vendor/mobile-config-firefox/modules/UserAgentManager.sys.mjs` | padrão já é Firefox for Android; regras por site |
 | Prefs de celular | `tools/build-appx.sh` (~linha 528) | meta-viewport, touch, apz zoom, font inflation |
 
+## Interface nativa (desde 2026-12-01)
+
+- `app/GeckoW10m/client/FenixUi.cpp` desenha a interface do Fenix em XAML (código). Tema segue o celular.
+- Conversa com o motor pela ponte JSON existente: shell→chrome `DrmBridge::SendRaw` (observer
+  `gecko-w10m-bridge-reply`), chrome→shell observer `gecko-w10m-bridge` → `DrmBridge::SetNemoSink`.
+  Protocolo `nemo.*` documentado no topo de `nemo/chrome/nemo-ui.js`.
+- Ícones: `client/AcornIcons.h` (Acorn do Fenix, MPL-2.0). Pra adicionar ícone: baixar
+  `mozac_ic_<nome>_24.xml` do repo mozilla-firefox/firefox e converter `pathData` (prefixo F0 se evenOdd).
+- Textos da interface em pt-BR.
+- Branches `dev/**` compilam no CI sem release; release só em `master`.
+
 ## Diretriz principal do fork
 
 O Fenix é rápido porque o GeckoView **não carrega a interface desktop do
