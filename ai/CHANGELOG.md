@@ -166,3 +166,13 @@ API do AMO (busca, recomendadas, detalhes, language pack) lançava ReferenceErro
 mensagem genérica de conexão. **Fix:** `doFetch()` usa o `fetch` da janela do navegador (principal de
 sistema, sem CORS), com `Cu.importGlobalProperties(["fetch"])` de reserva; a tela de Extensões agora mostra o
 erro real quando houver. O language pack automático usava o mesmo caminho, então também deve passar a funcionar.
+
+## 2026-12-01 — Fix: trocar mecanismo de pesquisa
+
+**Sintoma (Rod, v155.0.1.15):** "não tem como mudar mecanismo de busca".
+**Causa:** em `nemo.set` key `engine`, o código fazia `Services.search.getEngineByName(v).then(...)`, mas
+`getEngineByName` é síncrono nesse Firefox → TypeError engolido pelo try do observer → nada mudava.
+**Fix:** função async: `init()`, `getEngineByName`, `await setDefault(engine, CHANGE_REASON_USER)`, toast de
+sucesso ou erro, e reenvia as configurações.
+Obs.: a `policies.json` do mobile-config (upstream) fixa DuckDuckGo como padrão inicial e esconde ~96
+mecanismos (inclui Bing, Ecosia, Qwant). Google, DuckDuckGo, Wikipedia etc. continuam disponíveis.

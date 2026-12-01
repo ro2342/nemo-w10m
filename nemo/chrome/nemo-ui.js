@@ -486,9 +486,18 @@
             const v = msg.value;
             switch (msg.key) {
                 case "engine":
-                    Services.search.getEngineByName(v)
-                        .then(e => e && Services.search.setDefault(e, Ci.nsISearchService.CHANGE_REASON_USER))
-                        .then(sendSettings, e => log("engine: " + e));
+                    // getEngineByName is synchronous in this Firefox; calling
+                    // .then on it threw, so v155.0.1.15 never changed the engine.
+                    (async () => {
+                        await Services.search.init();
+                        const engine = Services.search.getEngineByName(v);
+                        if (!engine) throw new Error("mecanismo não encontrado: " + v);
+                        await Services.search.setDefault(engine, Ci.nsISearchService.CHANGE_REASON_USER);
+                        send({ op: "nemo.toast", text: "Pesquisa padrão: " + engine.name });
+                    })().catch(e => {
+                        log("engine: " + e);
+                        send({ op: "nemo.toast", text: "Não deu pra trocar: " + e });
+                    }).then(sendSettings);
                     return;
                 case "tracking":
                     Services.prefs.setStringPref("browser.contentblocking.category",
