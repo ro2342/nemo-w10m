@@ -234,10 +234,22 @@
         "nemo.go"(msg, win) {
             const text = (msg.text || "").trim();
             if (!text) return;
-            // One path for both, the one that worked best on the phone (155.0.1.23):
-            // openTrustedLinkIn. Words search with the engine picked in Settings;
-            // an address is fixed up (scheme, www) and opened the same way.
-            // gBrowser.fixupAndLoadURIString left the page as it was (155.0.1.26).
+            // Firefox's own address bar (gURLBar) is still in the window, hidden.
+            // Typed into directly it searches and opens addresses fine on the
+            // phone, so hand the text to it: same code path as typing there.
+            try {
+                const bar = win.gURLBar;
+                if (bar && typeof bar.handleNavigation === "function") {
+                    log("go (urlbar): " + text);
+                    bar.value = text;
+                    bar.handleNavigation({});
+                    win.gBrowser.selectedBrowser.focus();
+                    later();
+                    return;
+                }
+            } catch (e) {
+                log("urlbar failed: " + e + ", using openTrustedLinkIn");
+            }
             const open = url => {
                 log("go: " + url);
                 win.openTrustedLinkIn(url, "current");

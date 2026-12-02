@@ -99,3 +99,12 @@
   overflow: hidden !important;
   opacity: 0 !important;
 }
+
+/* Firefox 155 puts #urlbar in the top layer (popover), so it escapes the
+ * 1px nav-bar above and showed as a thin grey strip over Nemo's bar. It stays
+ * in the window (nemo.go types into it) but is never seen or touched. */
+:root[nemo-native] #urlbar,
+:root[nemo-native] #urlbar * {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
