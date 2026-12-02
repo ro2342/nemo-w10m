@@ -603,13 +603,10 @@ struct FenixUi::Impl {
       suggestTimer.Start();
       FillSuggestions(JsonArray());
     });
+    // The TextBox brings its own clear (x) button while typing; a second one
+    // of ours showed next to it, so the field takes the whole row.
+    Grid::SetColumnSpan(editBox, 2);
     fieldGrid.Children().Append(editBox);
-    auto clear = Tap(Icon(acorn::k_cross_circle_fill, 20, true), [this]() {
-      editBox.Text(L"");
-      editBox.Focus(FocusState::Programmatic);
-    }, 40, 40);
-    Grid::SetColumn(clear, 1);
-    fieldGrid.Children().Append(clear);
     field.Child(fieldGrid);
     bar.Children().Append(field);
     editLayer.Children().Append(bar);
