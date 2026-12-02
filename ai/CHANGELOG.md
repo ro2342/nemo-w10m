@@ -1,5 +1,13 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — Logo: círculo cortado embaixo
+
+**Pedido:** "a partezinha de baixo está cortada, deveria ser totalmente redonda" (v155.0.1.19).
+
+**Causa (2):** (1) a chave de cor do rosa (matiz 328°±40°) pegava a sombra vermelho-escura do anel laranja embaixo e apagava parte dele; (2) o recorte pela caixa de pixels fortes, com uma faixa de 40px ignorada nas bordas, achatava o fundo e a direita do anel.
+
+**Feito:** chave nova = matiz 270–356° E azul > verde (magenta), o que deixa o vermelho/laranja intacto; recorte com tudo fora do quadrado arredondado zerado, caixa pelas linhas/colunas com logo de verdade e margem de 12px. `nemo/nemo-logo.png` (1545x1545) e todos os Assets regerados com as mesmas proporções.
+
 ## 2026-12-02 — Ícone cortado embaixo
 
 **Pedido:** "o ícone está com a parte de baixo cortada" (v155.0.1.18).
