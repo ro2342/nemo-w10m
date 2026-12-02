@@ -188,16 +188,46 @@
             send({ op: "nemo.list", kind, items: [] });
         }
     };
+    // The search engine's own suggestions ("receita de b" -> "receita de bolo"),
+    // the same ones Firefox's bar shows. Off with browser.search.suggest.enabled.
+    let suggester = null;
+    const searchSuggestions = async text => {
+        try {
+            if (!Services.prefs.getBoolPref("browser.search.suggest.enabled", true)) return [];
+            await Services.search.init();
+            const engine = await Services.search.getDefault();
+            if (!engine) return [];
+            if (!suggester) {
+                const { SearchSuggestionController } = ChromeUtils.importESModule(
+                    "resource://gre/modules/SearchSuggestionController.sys.mjs");
+                suggester = new SearchSuggestionController();
+            }
+            const res = await suggester.fetch({ searchString: text, inPrivateBrowsing: false,
+                                                engine, maxLocalResults: 0, maxRemoteResults: 6 });
+            return ((res && res.remote) || [])
+                .map(r => (typeof r === "string" ? r : r.value))
+                .filter(v => v && v !== text)
+                .slice(0, 5)
+                .map(v => ({ kind: "search", title: v, url: "" }));
+        } catch (e) {
+            log("search suggestions failed: " + e);
+            return [];
+        }
+    };
     const sendSuggestions = async text => {
+        let history = [];
         try {
             const like = "%" + text.replace(/[%_\\]/g, "\\$&") + "%";
-            const items = await query(`SELECT p.title AS title, p.url AS url FROM moz_places p
-                                       WHERE p.hidden = 0 AND (p.url LIKE :q ESCAPE '\\' OR p.title LIKE :q ESCAPE '\\')
-                                       ORDER BY p.frecency DESC LIMIT 6`, { q: like });
-            send({ op: "nemo.suggestions", text, items });
+            history = await query(`SELECT p.title AS title, p.url AS url FROM moz_places p
+                                   WHERE p.hidden = 0 AND (p.url LIKE :q ESCAPE '\\' OR p.title LIKE :q ESCAPE '\\')
+                                   ORDER BY p.frecency DESC LIMIT 4`, { q: like });
         } catch (e) {
             log("suggest failed: " + e);
         }
+        // History shows at once; the engine's list follows when it arrives.
+        send({ op: "nemo.suggestions", text, items: history });
+        const remote = await searchSuggestions(text);
+        if (remote.length) send({ op: "nemo.suggestions", text, items: history.concat(remote) });
     };
 
     // Toast text in the interface language the shell picked (hello.uiLang).

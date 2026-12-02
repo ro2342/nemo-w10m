@@ -671,6 +671,12 @@ struct FenixUi::Impl {
       auto o = v.GetObject();
       std::wstring u(o.GetNamedString(L"url", L""));
       std::wstring t(o.GetNamedString(L"title", L""));
+      if (o.GetNamedString(L"kind", L"") == L"search") {
+        // An engine suggestion: tapping it searches for that phrase.
+        suggestions.Children().Append(SuggestionRow(
+            acorn::k_search, t, L"", [this, t]() { Go(t); }));
+        continue;
+      }
       suggestions.Children().Append(SuggestionRow(
           acorn::k_globe, t.empty() ? u : t, t.empty() ? L"" : u,
           [this, u]() { Go(u); }));
