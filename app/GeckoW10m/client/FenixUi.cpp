@@ -1196,7 +1196,9 @@ struct FenixUi::Impl {
     dialogLayer.Children().Append(scrim);
     dialogCard = Border();
     dialogCard.VerticalAlignment(VerticalAlignment::Center);
-    dialogCard.Margin(ThicknessHelper::FromLengths(24, 0, 24, 0));
+    // Room above and below: a long dialog (an extension's permissions) scrolls
+    // inside the card, and its buttons stay on screen.
+    dialogCard.Margin(ThicknessHelper::FromLengths(24, 48, 24, 48));
     dialogCard.CornerRadius(CornerRadiusHelper::FromUniformRadius(12));
     dialogCard.Padding(ThicknessHelper::FromLengths(20, 20, 12, 8));
     dialogLayer.Children().Append(dialogCard);
@@ -1237,13 +1239,23 @@ struct FenixUi::Impl {
   void OpenDialog(std::wstring const& heading, std::vector<UIElement> const& content,
                   std::vector<std::pair<std::wstring, std::function<void()>>> buttons) {
     dialogCard.Background(Brush(pal->layer2));
-    StackPanel stack;
+    Grid stack;
+    for (auto h : {GridLengthHelper::Auto(), GridLengthHelper::FromValueAndType(1, GridUnitType::Star),
+                   GridLengthHelper::Auto()}) {
+      RowDefinition r;
+      r.Height(h);
+      stack.RowDefinitions().Append(r);
+    }
     auto t = Label(heading, 20);
     t.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
     t.TextWrapping(TextWrapping::Wrap);
     t.Margin(ThicknessHelper::FromLengths(0, 0, 8, 12));
     stack.Children().Append(t);
-    for (auto const& c : content) stack.Children().Append(c);
+    StackPanel body;
+    for (auto const& c : content) body.Children().Append(c);
+    auto scroller = Scroller(body);
+    Grid::SetRow(scroller, 1);
+    stack.Children().Append(scroller);
     StackPanel row;
     row.Orientation(Orientation::Horizontal);
     row.HorizontalAlignment(HorizontalAlignment::Right);
@@ -1259,6 +1271,7 @@ struct FenixUi::Impl {
         if (fn) fn();
       }, -1, 44));
     }
+    Grid::SetRow(row, 2);
     stack.Children().Append(row);
     dialogCard.Child(stack);
     dialogLayer.Visibility(Visibility::Visible);
