@@ -54,6 +54,13 @@ Windows can't replace Nemo's files while Nemo is still running, or while the ins
 | **Theme** | Follows the phone's light/dark setting, with Fenix's Acorn colors. |
 | **Lightweight** | Pocket, telemetry, Normandy, ML, shopping and activity-stream turned off. Default font Segoe UI 18px. |
 
+## Known issues
+
+- **Search suggestions from the engine don't show yet.** The address editor suggests sites from your history and
+  bookmarks, but not the search engine's own suggestions (e.g. "recipe for b" → "recipe for banana bread"). The
+  request goes through Firefox's `SearchSuggestionController`, and on the phone nothing comes back yet. Searching
+  itself works.
+
 ## Languages
 
 | Part | Languages |

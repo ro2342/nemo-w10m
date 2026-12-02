@@ -13,7 +13,9 @@ light/dark theme, and an interface in English, Portuguese, Spanish, Russian, Ind
 - **Source:** https://github.com/ro2342/nemo-w10m
 - **Requirements:** developer mode and interop unlock. The app declares the restricted capability `codeGeneration`,
   which the JIT needs, so it suits MetroStore's users, who already have interop unlock.
-- **Tested on:** Lumia 950 XL.
+- **Tested on:** Lumia 950 XL (155.0.1.31).
+- **Known issue:** the search engine's own suggestions don't show in the address editor yet (history and
+  bookmark suggestions do, and searching works).
 
 Screenshots:
 

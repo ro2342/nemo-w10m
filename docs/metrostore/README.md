@@ -41,6 +41,11 @@ Requires developer mode and interop unlock. Install `Nemo.cer` first (Local Mach
 Nemo is not affiliated with Mozilla.
 
 ## Before posting
-- [ ] Rod confirmed the latest release installs and opens on the Lumia 950 XL
-- [ ] Search engine change works (fixed in 155.0.1.23)
-- [ ] Rod approved opening the issue (it is public, under his GitHub account)
+- [x] Rod confirmed the latest release installs and opens on the Lumia 950 XL (155.0.1.31)
+- [x] Search and address entry work from Nemo's bar (fixed in 155.0.1.28)
+- [x] Known issue listed in the main README: engine search suggestions don't show yet
+- [x] Rod approved posting (2026-12-02)
+
+## Where it was posted
+There is no other channel: the MetroStore repo has no issue template, no README and no contributing guide, and
+`metro-store-files` only holds the store's own update file. The request went as an issue on `janex-sagu/MetroStore`.
