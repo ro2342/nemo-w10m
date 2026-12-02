@@ -14,7 +14,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace client {
+namespace gecko_w10m::client {
 
 // Column order in the table below.
 enum class UiLang { Pt = -1, En = 0, Es, Ru, Id, De };
@@ -147,4 +147,4 @@ inline const wchar_t* Tr(const wchar_t* pt) {
   return it->second[static_cast<int>(lang)];
 }
 
-}  // namespace client
+}  // namespace gecko_w10m::client
