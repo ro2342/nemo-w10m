@@ -234,28 +234,19 @@
         "nemo.go"(msg, win) {
             const text = (msg.text || "").trim();
             if (!text) return;
-            const load = () => {
-                try {
-                    win.gBrowser.fixupAndLoadURIString(text, { triggeringPrincipal: system() });
-                } catch (e) {
-                    log("fixupAndLoadURIString failed (" + e + "), using uriFixup");
-                    const info = Services.uriFixup.getFixupURIInfo(text,
-                        Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP);
-                    win.openTrustedLinkIn(info.preferredURI.spec, "current");
-                }
-                win.gBrowser.selectedBrowser.focus();
-            };
-            // Words, not an address: search with the engine picked in Settings.
-            const looksLikeAddress = !/\s/.test(text) &&
-                (/^[a-z][\w+.-]*:/i.test(text) || /^[^/?#]+\.[^/?#.]{2,}([/?#:]|$)/.test(text) ||
-                 /^localhost([/:]|$)/i.test(text) || /^\d{1,3}(\.\d{1,3}){3}([/?#:]|$)/.test(text));
-            if (looksLikeAddress) { load(); return; }
-            Services.search.getDefault().then(engine => {
-                const sub = engine && engine.getSubmission(text);
-                if (!sub) { load(); return; }
-                win.openTrustedLinkIn(sub.uri.spec, "current");
-                win.gBrowser.selectedBrowser.focus();
-            }).catch(e => { log("search: " + e); load(); });
+            // Firefox's own fixup: addresses open, words search with the default
+            // engine (Services.search.defaultEngine, the one picked in Settings).
+            // v155.0.1.23-25 searched by hand with openTrustedLinkIn, and pages
+            // loaded worse than with this path; back to it.
+            try {
+                win.gBrowser.fixupAndLoadURIString(text, { triggeringPrincipal: system() });
+            } catch (e) {
+                log("fixupAndLoadURIString failed (" + e + "), using uriFixup");
+                const info = Services.uriFixup.getFixupURIInfo(text,
+                    Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP);
+                win.openTrustedLinkIn(info.preferredURI.spec, "current");
+            }
+            win.gBrowser.selectedBrowser.focus();
         },
         "nemo.back"(msg, win) { if (win.gBrowser.canGoBack) win.gBrowser.goBack(); },
         "nemo.forward"(msg, win) { if (win.gBrowser.canGoForward) win.gBrowser.goForward(); },
