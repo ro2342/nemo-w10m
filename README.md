@@ -6,7 +6,7 @@
 with the JIT enabled, and its interface is a native XAML rebuild of Firefox for Android (Fenix).
 
 > **Built on [Computershik73's gecko-w10m](https://github.com/Computershik73/gecko-w10m).** Porting Gecko to UWP and
-> Windows 10 Mobile, with the JIT, is his work, and Nemo runs his engine build unchanged. The original port keeps the
+> Windows 10 Mobile, with the JIT, is Computershik73's work, and Nemo runs that engine build unchanged. The original port keeps the
 > desktop Firefox interface adapted for phones by postmarketOS; Nemo is a variant that swaps it for a native
 > Fenix-style interface. If you prefer the original, use [gecko-w10m](https://github.com/Computershik73/gecko-w10m).
 
@@ -128,7 +128,7 @@ MozillaBuild, Rust nightly, then `bash tools/build-all.sh`. Details are in the
 
 ## Credits and license
 
-- **Gecko engine port to UWP / Windows 10 Mobile (JIT included): [Computershik73](https://github.com/Computershik73), [gecko-w10m](https://github.com/Computershik73/gecko-w10m).** Nemo uses his engine build (`Gecko_155.0.1.186_ARM.appx`) as is.
+- **Gecko engine port to UWP / Windows 10 Mobile (JIT included): [Computershik73](https://github.com/Computershik73), [gecko-w10m](https://github.com/Computershik73/gecko-w10m).** Nemo uses that engine build (`Gecko_155.0.1.186_ARM.appx`) as is.
 - Theme and autoconfig: [mobile-config-firefox](https://gitlab.postmarketos.org/postmarketOS/mobile-config-firefox) (postmarketOS).
 - Acorn icons: Mozilla, MPL-2.0.
 
