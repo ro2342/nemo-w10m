@@ -234,6 +234,24 @@ struct App : ApplicationT<App, winrt::Windows::UI::Xaml::Markup::IXamlMetadataPr
                          std::wstring(error.message()));
     }
     EnsureContent();
+    // A site pinned to Start (FenixUi::Pin) launches with "nemo-app:<url>";
+    // the app's own tile launches with nothing, which brings the browser back
+    // if a pinned site was in front.
+    try {
+      const std::wstring arguments(args.Arguments());
+      const std::wstring prefix = L"nemo-app:";
+      if (page_) {
+        if (arguments.rfind(prefix, 0) == 0) {
+          client::Log::Write(L"activation: pinned site", arguments);
+          page_->LaunchApp(arguments.substr(prefix.size()));
+        } else {
+          page_->LaunchApp(L"");
+        }
+      }
+    } catch (winrt::hresult_error const& error) {
+      client::Log::Write(L"activation: could not read the tile",
+                         std::wstring(error.message()));
+    }
     Window::Current().Activate();
   }
 

@@ -948,6 +948,12 @@ void MainPage::OpenExternalUrl(std::wstring_view url) {
   }
 }
 
+void MainPage::LaunchApp(std::wstring const& url) {
+  if (fenixUi_) {
+    fenixUi_->LaunchApp(url);
+  }
+}
+
 void MainPage::Navigate(std::wstring_view entry) {
   using client::Log;
 

@@ -25,6 +25,10 @@ class FenixUi {
           int rowCount);
   ~FenixUi();
 
+  // A pinned site opens as an app (its own tab, no toolbar); empty = the
+  // browser again. Waits for chrome when the engine is still starting.
+  void LaunchApp(std::wstring const& url);
+
   FenixUi(const FenixUi&) = delete;
   FenixUi& operator=(const FenixUi&) = delete;
 

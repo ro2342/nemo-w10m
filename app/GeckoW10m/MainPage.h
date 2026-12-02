@@ -23,6 +23,10 @@ class MainPage {
   // being the system's browser. Opens in the running browser as a new tab.
   void OpenExternalUrl(std::wstring_view url);
 
+  // A launch from a Start tile: a pinned site's URL, or empty for the app's
+  // own tile (back to the browser).
+  void LaunchApp(std::wstring const& url);
+
  private:
   void BuildUi();
   void WireEngine();

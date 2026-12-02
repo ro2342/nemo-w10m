@@ -122,6 +122,8 @@ inline const std::unordered_map<std::wstring_view, Row>& Strings() {
     {L"Remover", {L"Remove", L"Eliminar", L"Удалить", L"Hapus", L"Entfernen"}},
     {L"Opções", {L"Options", L"Opciones", L"Параметры", L"Opsi", L"Einstellungen"}},
     {L"Abrir", {L"Open", L"Abrir", L"Открыть", L"Buka", L"Öffnen"}},
+    {L"Fixar na tela Início", {L"Pin to Start", L"Anclar a Inicio", L"Закрепить на начальном экране", L"Sematkan ke Mulai", L"An \"Start\" anheften"}},
+    {L"Não deu para fixar esta página", {L"Couldn't pin this page", L"No se pudo anclar esta página", L"Не удалось закрепить страницу", L"Gagal menyematkan halaman ini", L"Seite konnte nicht angeheftet werden"}},
     {L"O que fazer com esta extensão?", {L"What do you want to do with this extension?", L"¿Qué hacer con esta extensión?", L"Что сделать с этим расширением?", L"Apa yang ingin dilakukan dengan ekstensi ini?", L"Was soll mit dieser Erweiterung passieren?"}},
     {L"Resultados", {L"Results", L"Resultados", L"Результаты", L"Hasil", L"Ergebnisse"}},
     {L"Recomendadas", {L"Recommended", L"Recomendadas", L"Рекомендуемые", L"Direkomendasikan", L"Empfohlen"}},

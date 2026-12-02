@@ -9,6 +9,7 @@
 #include <winrt/Windows.Security.Cryptography.h>
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/Windows.System.UserProfile.h>
+#include <winrt/Windows.UI.StartScreen.h>
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
 #include <winrt/Windows.UI.Xaml.Shapes.h>
@@ -117,6 +118,11 @@ struct FenixUi::Impl {
   bool bookmarked = false, desktop = false;
   double progress = 0;
   int tabCount = 1;
+  // A pinned site in front: no toolbar, like an installed app.
+  bool appMode = false;
+  // A tile launch that came before chrome was listening.
+  bool launchPending = false;
+  std::wstring launchUrl;
 
   // ---- views ---------------------------------------------------------------
   Grid toolbar{nullptr};
@@ -346,6 +352,13 @@ struct FenixUi::Impl {
       bookmarked = msg.GetNamedBoolean(L"bookmarked", false);
       desktop = msg.GetNamedBoolean(L"desktop", false);
       tabCount = static_cast<int>(msg.GetNamedNumber(L"tabs", 1));
+      const bool nowApp = msg.GetNamedBoolean(L"app", false);
+      if (nowApp != appMode) {
+        appMode = nowApp;
+        if (appMode) CloseAll();
+        ApplyToolbar();
+      }
+      if (launchPending) SendLaunch();
       ShowState();
     } else if (op == L"nemo.tablist") {
       FillTabs(msg.GetNamedArray(L"tabs", JsonArray()));
@@ -364,6 +377,8 @@ struct FenixUi::Impl {
       const std::wstring id(msg.GetNamedString(L"id", L""));
       ToastWithAction(std::wstring(msg.GetNamedString(L"text", L"")), Tr(L"Abrir"),
                       [this, id]() { Op(L"nemo.openDownload", L"id", id); });
+    } else if (op == L"nemo.pin") {
+      Pin(msg);
     } else if (op == L"nemo.toast") {
       Toast(std::wstring(msg.GetNamedString(L"text", L"")));
     } else if (op == L"nemo.suggestions") {
@@ -791,6 +806,7 @@ struct FenixUi::Impl {
            CloseAll();
            OpenDownloadsFolder([this]() { MenuOpen(L"about:downloads"); });
          });
+    item(acorn::k_home, Tr(L"Fixar na tela Início"), [this]() { MenuDo(L"nemo.pinInfo"); });
     item(acorn::k_extension, Tr(L"Extensões"), [this]() { OpenAddons(); });
     item(acorn::k_find_in_page, Tr(L"Localizar na página"),
          [this]() { MenuDo(L"nemo.find"); });
@@ -1961,9 +1977,78 @@ struct FenixUi::Impl {
                        GetForCurrentView().IsFullScreenMode();
     } catch (...) {
     }
-    toolbar.Visibility(fullscreen ? Visibility::Collapsed : Visibility::Visible);
+    pageFullscreen = fullscreen;
+    ApplyToolbar();
+  }
+
+  // ---- pinned sites -----------------------------------------------------
+  bool pageFullscreen = false;
+  void ApplyToolbar() {
+    toolbar.Visibility(pageFullscreen || appMode ? Visibility::Collapsed
+                                                 : Visibility::Visible);
+  }
+
+  void SendLaunch() {
+    launchPending = false;
+    if (launchUrl.empty()) {
+      Op(L"nemo.leaveApp");
+    } else {
+      Op(L"nemo.openApp", L"url", launchUrl);
+    }
+  }
+
+  void Launch(std::wstring const& url) {
+    launchUrl = url;
+    launchPending = true;
+    // A cold start from the app's own tile has nothing to undo.
+    if (url.empty() && !appMode) {
+      launchPending = false;
+      return;
+    }
+    if (chromeAnswered) SendLaunch();
+  }
+
+  // chrome measured the site (nemo-ui.js "nemo.pinInfo") and drew its tile
+  // image into LocalState\tiles; the tile launches the app with the URL.
+  void Pin(JsonObject const& msg) {
+    using namespace winrt::Windows::UI::StartScreen;
+    const std::wstring id(msg.GetNamedString(L"id", L""));
+    const std::wstring name(msg.GetNamedString(L"name", L""));
+    const std::wstring target(msg.GetNamedString(L"url", L""));
+    const std::wstring image(msg.GetNamedString(L"image", L""));
+    if (id.empty() || target.empty() || image.empty()) return;
+    try {
+      winrt::Windows::Foundation::Uri logo{hstring(image)};
+      SecondaryTile tile(hstring(id), hstring(name.empty() ? target : name),
+                         hstring(L"nemo-app:" + target), logo, TileSize::Square150x150);
+      auto visuals = tile.VisualElements();
+      visuals.ShowNameOnSquare150x150Logo(true);
+      try {
+        visuals.Square71x71Logo(logo);
+        visuals.Square44x44Logo(logo);
+      } catch (...) {
+      }
+      Log::Write(L"pin: asking for a tile", target);
+      auto op = tile.RequestCreateAsync();
+      op.Completed([](winrt::Windows::Foundation::IAsyncOperation<bool> const& done,
+                      winrt::Windows::Foundation::AsyncStatus) {
+        bool ok = false;
+        try {
+          ok = done.GetResults();
+        } catch (...) {
+        }
+        Log::Write(ok ? L"pin: tile created" : L"pin: tile not created");
+      });
+    } catch (winrt::hresult_error const& error) {
+      Log::Write(L"pin: failed", std::wstring(error.message()));
+      Toast(Tr(L"Não deu para fixar esta página"));
+    }
   }
 };
+
+void FenixUi::LaunchApp(std::wstring const& url) {
+  if (impl_) impl_->Launch(url);
+}
 
 FenixUi::FenixUi(Grid const& root, int toolbarRow, int rowCount)
     : impl_(std::make_unique<Impl>()) {

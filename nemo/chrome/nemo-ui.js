@@ -22,6 +22,9 @@
 //   nemo.suggest {text}    history/bookmark matches for the address bar
 //   nemo.openDownload {id} open a finished download (from nemo.downloaded)
 //   nemo.desktop           toggle the desktop site for the current host
+//   nemo.pinInfo           pin the current site to Start (answers nemo.pin)
+//   nemo.openApp {url}     a pinned site's tile: its own tab, shown as an app
+//   nemo.leaveApp          the app's own tile: back to the browser's tabs
 //
 // Ops to the shell:
 //   nemo.state {url,title,host,loading,progress,back,forward,secure,tabs,bookmarked,desktop}
@@ -29,6 +32,8 @@
 //   nemo.list {kind:"history"|"bookmarks", items:[{title,url}]}
 //   nemo.suggestions {text, items:[{title,url}]}
 //   nemo.downloaded {id, text}  a download finished: snackbar with "Open"
+//   nemo.pin {id,name,url,image} make the Start tile (image: ms-appdata:///local/tiles/..)
+//   nemo.state also carries app: the selected tab is a pinned site (no toolbar)
 
 (function () {
     "use strict";
@@ -65,6 +70,29 @@
         win.document.documentElement.setAttribute("nemo-native", "true");
     };
 
+    // ---- pinned sites ---------------------------------------------------
+    // A site pinned to Start has its own tab, kept out of the tab tray, so
+    // switching between pinned sites and the browser never loses a page.
+    // The mark survives restarts in the session (SessionStore custom value).
+    const appOf = tab => {
+        if (!tab) return "";
+        if (tab._nemoApp !== undefined) return tab._nemoApp;
+        let v = "";
+        try {
+            const win = tab.ownerGlobal;
+            v = (win.SessionStore && win.SessionStore.getCustomTabValue(tab, "nemoApp")) || "";
+        } catch (e) {}
+        tab._nemoApp = v;
+        return v;
+    };
+    const markApp = (tab, url) => {
+        tab._nemoApp = url;
+        try { tab.ownerGlobal.SessionStore.setCustomTabValue(tab, "nemoApp", url); } catch (e) {
+            log("pin: could not keep the mark: " + e);
+        }
+    };
+    let lastBrowserTab = null;
+
     // ---- state ----------------------------------------------------------
     const tabId = tab => tab.linkedPanel || "";
     const desktopHosts = () => Services.prefs.getStringPref("gecko.desktop.hosts",
@@ -98,7 +126,8 @@
             back: !!win.gBrowser.canGoBack,
             forward: !!win.gBrowser.canGoForward,
             secure: secure,
-            tabs: win.gBrowser.tabs.length,
+            tabs: win.gBrowser.tabs.filter(t => !appOf(t)).length || 1,
+            app: !!appOf(tab),
             bookmarked: bookmarked,
             desktop: !!host && desktopHosts().includes(host.toLowerCase()),
         };
@@ -152,7 +181,7 @@
         const win = browserWindow();
         if (!win) return;
         await captureThumb(win.gBrowser.selectedTab);
-        const tabs = win.gBrowser.tabs.map(t => {
+        const tabs = win.gBrowser.tabs.filter(t => !appOf(t)).map(t => {
             let url = "";
             try { url = t.linkedBrowser.currentURI.displaySpec; } catch (e) {}
             return {
@@ -247,6 +276,7 @@
         installFail: { pt: "Falha ao instalar: ", en: "Install failed: ", es: "Error al instalar: ", ru: "Ошибка установки: ", id: "Gagal memasang: ", de: "Installation fehlgeschlagen: " },
         downloading: { pt: "Baixando ", en: "Downloading ", es: "Descargando ", ru: "Загрузка: ", id: "Mengunduh ", de: "Wird heruntergeladen: " },
         downloaded:  { pt: "Download concluído: ", en: "Download complete: ", es: "Descarga completada: ", ru: "Загружено: ", id: "Unduhan selesai: ", de: "Download abgeschlossen: " },
+        pinFail:     { pt: "Não deu para fixar esta página", en: "Couldn't pin this page", es: "No se pudo anclar esta página", ru: "Не удалось закрепить страницу", id: "Gagal menyematkan halaman ini", de: "Seite konnte nicht angeheftet werden" },
         downloadFail:{ pt: "Falha no download: ", en: "Download failed: ", es: "Error en la descarga: ", ru: "Ошибка загрузки: ", id: "Unduhan gagal: ", de: "Download fehlgeschlagen: " },
     };
     const t = key => TOASTS[key][uiLang] || TOASTS[key].en;
@@ -293,6 +323,127 @@
         }
     };
 
+    // ---- pin to Start -------------------------------------------------------
+    // The site's own app details when it has a web app manifest (name, start
+    // URL, icon, colour), else its title and touch icon / favicon. The icon is
+    // drawn onto a square in the site's colour and written as a PNG where the
+    // shell can name it for the tile (LocalState\tiles).
+    const tileKey = url => {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < url.length; i++) {
+            h ^= url.charCodeAt(i);
+            h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return "site" + h.toString(16);
+    };
+    const sizeOf = s => {
+        let best = 0;
+        for (const part of String(s || "").split(/\s+/)) {
+            if (part === "any") return 1024;
+            const m = /^(\d+)x(\d+)$/i.exec(part);
+            if (m) best = Math.max(best, Math.min(+m[1], +m[2]));
+        }
+        return best;
+    };
+    const pinSite = async win => {
+        const browser = win.gBrowser.selectedBrowser;
+        const page = browser.currentURI;
+        if (!/^https?$/.test(page.scheme)) {
+            send({ op: "nemo.toast", text: t("pinFail") });
+            return;
+        }
+        const doc = browser.contentDocument;
+        let name = win.gBrowser.selectedTab.label || page.host;
+        let start = page.spec;
+        let background = "";
+        const icons = [];   // {url, size, maskable}
+        try {
+            const link = doc && doc.querySelector('link[rel~="manifest"]');
+            if (link && link.href) {
+                const res = await win.fetch(link.href, { credentials: "include" });
+                const m = await res.json();
+                name = m.short_name || m.name || name;
+                if (m.start_url) {
+                    const s = new win.URL(m.start_url, link.href);
+                    if (s.origin === new win.URL(page.spec).origin) start = s.href;
+                }
+                background = m.background_color || m.theme_color || "";
+                for (const i of m.icons || []) {
+                    const purpose = String(i.purpose || "any");
+                    if (!i.src || !/any|maskable/.test(purpose)) continue;
+                    icons.push({ url: new win.URL(i.src, link.href).href,
+                                 size: sizeOf(i.sizes), maskable: !/any/.test(purpose) });
+                }
+            }
+        } catch (e) {
+            log("pin: manifest: " + e);
+        }
+        try {
+            if (doc) {
+                for (const l of doc.querySelectorAll('link[rel~="apple-touch-icon"], link[rel~="icon"]')) {
+                    if (!l.href) continue;
+                    const touch = /apple-touch-icon/.test(l.rel);
+                    icons.push({ url: l.href, size: sizeOf(l.sizes && l.sizes.value) || (touch ? 180 : 32),
+                                 maskable: false });
+                }
+            }
+        } catch (e) {}
+        icons.push({ url: page.prePath + "/favicon.ico", size: 16, maskable: false });
+        // Biggest first; at the same size an "any" icon over a maskable one.
+        icons.sort((a, b) => (b.size - a.size) || (a.maskable - b.maskable));
+
+        const S = 300;
+        const canvas = win.document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+        canvas.width = S; canvas.height = S;
+        const ctx = canvas.getContext("2d");
+        let drawn = false;
+        for (const icon of icons) {
+            try {
+                const img = new win.Image();
+                img.src = icon.url;
+                await img.decode();
+                ctx.clearRect(0, 0, S, S);
+                ctx.fillStyle = background || "#ffffff";
+                ctx.fillRect(0, 0, S, S);
+                ctx.imageSmoothingQuality = "high";
+                // A maskable icon is made to fill the square; any other sits
+                // in the middle with room around it, like Start's own tiles.
+                const box = icon.maskable ? S : Math.round(S * (icon.size >= 96 ? 0.62 : 0.4));
+                const off = Math.round((S - box) / 2);
+                ctx.drawImage(img, off, off, box, box);
+                drawn = true;
+                break;
+            } catch (e) {
+                log("pin: icon " + icon.url + ": " + e);
+            }
+        }
+        if (!drawn) {
+            ctx.fillStyle = background || "#592acb";
+            ctx.fillRect(0, 0, S, S);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 150px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText((name || "?").trim().charAt(0).toUpperCase(), S / 2, S / 2);
+        }
+        try {
+            const id = tileKey(start);
+            const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            const dir = PathUtils.join(PathUtils.parent(PathUtils.profileDir), "tiles");
+            await (win.IOUtils || IOUtils).makeDirectory(dir, { ignoreExisting: true });
+            // A new file name each time: Start keeps an old image by its URI.
+            const file = id + "-" + Date.now().toString(36) + ".png";
+            await (win.IOUtils || IOUtils).write(PathUtils.join(dir, file), bytes);
+            log("pin: " + start + " as " + name);
+            send({ op: "nemo.pin", id, name: String(name).slice(0, 40), url: start,
+                   image: "ms-appdata:///local/tiles/" + file });
+        } catch (e) {
+            log("pin: " + e);
+            send({ op: "nemo.toast", text: t("pinFail") });
+        }
+    };
+
     // ---- commands ---------------------------------------------------------
     const commands = {
         "nemo.hello"(msg, win) {
@@ -305,6 +456,36 @@
             refreshBookmark();
             later();
             log("native UI is up");
+        },
+        "nemo.pinInfo"(msg, win) { pinSite(win); },
+        "nemo.openApp"(msg, win) {
+            const url = String(msg.url || "");
+            if (!url) return;
+            const g = win.gBrowser;
+            let tab = g.tabs.find(t => appOf(t) === url);
+            if (!tab) {
+                tab = g.addTrustedTab(url);
+                markApp(tab, url);
+            }
+            if (!appOf(g.selectedTab)) lastBrowserTab = g.selectedTab;
+            g.selectedTab = tab;
+            lastState = "";
+            later();
+            log("app: " + url);
+        },
+        "nemo.leaveApp"(msg, win) {
+            const g = win.gBrowser;
+            if (!appOf(g.selectedTab)) return;
+            let tab = lastBrowserTab && g.tabs.includes(lastBrowserTab) ? lastBrowserTab
+                : g.tabs.find(t => !appOf(t));
+            if (!tab) {
+                const home = Services.prefs.getStringPref("browser.startup.homepage", "about:home")
+                    .split("|")[0];
+                tab = g.addTrustedTab(home);
+            }
+            g.selectedTab = tab;
+            lastState = "";
+            later();
         },
         "nemo.openDownload"(msg) {
             const d = downloads.get(String(msg.id));
