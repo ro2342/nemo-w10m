@@ -1,5 +1,17 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — README do Nemo + MetroStore
+
+**Pedido:** "atualize o readme do projeto atualizando tudo o que fizemos" e "verifique no metrostore como posso publicar esse app lá".
+
+**README:** reescrito em pt-BR com logo, download (GitHub Pages), requisitos/instalação, tabela de recursos, diagrama da ponte `nemo.*`, pastas, build via CI e créditos. O build completo do motor agora aponta pro README do upstream.
+
+**MetroStore (pesquisa):**
+- Site https://metrostore.github.io (org `MetroStore`). É uma loja independente de fãs pra W10M. Requisitos: modo dev, 1511+, interop unlock, CMD Injector, AppInstaller. O público já tem interop unlock, então o Nemo serve pra ele.
+- O app (`MetroStoreUWP_1.6.0.0_ARM.appx`) e o catálogo ficam em `janex-sagu/metro-store-files`. Os apps são assets de releases subidos pelo mantenedor `janex-sagu`, e o `update.json` só traz a versão da própria loja.
+- Não existe formulário, API nem processo público de envio. O caminho é pedir ao mantenedor por issue em `janex-sagu/MetroStore` (issues habilitadas, nenhuma aberta até hoje), com o link da release, o `.cer` e o aviso de que o app precisa de interop unlock + `codeGeneration`.
+- Nada foi enviado: abrir a issue é ação pública e espera o OK do Rod.
+
 ## 2026-12-02 — Logo: círculo cortado embaixo
 
 **Pedido:** "a partezinha de baixo está cortada, deveria ser totalmente redonda" (v155.0.1.19).

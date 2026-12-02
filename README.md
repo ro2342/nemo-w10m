@@ -1,114 +1,101 @@
-# gecko-w10m
+<p align="center"><img src="nemo/nemo-logo.png" width="160" alt="Nemo"></p>
 
-A **Gecko**-based browser for **Windows 10 Mobile**: the real Firefox engine, with **JIT
-enabled**, inside a UWP app.
+# Nemo
 
-The phone's stock browser (the EdgeHTML-based Edge) can no longer render the modern web.
-Gecko is kept current independently, so it brings those sites back.
+O **Nemo** é um navegador para **Windows 10 Mobile** (Lumia, ARM32). Usa o motor **Gecko do Firefox 155.0.1**, com JIT ligado,
+e tem a interface do Firefox for Android (Fenix) refeita em XAML nativo.
 
-## How Gecko runs under UWP
+É um fork de [`Computershik73/gecko-w10m`](https://github.com/Computershik73/gecko-w10m), que fez o port do motor.
+O Nemo mantém esse motor e troca a interface "de PC" por uma feita para celular, com tela e toque de celular.
 
-Windows 10 Mobile apps run in the UWP app container, which by default blocks the three
-things a browser engine needs. Each is handled:
+> O Nemo não é afiliado à Mozilla. "Firefox" é marca registrada da Mozilla Foundation.
 
-| Need | Solution |
+## Download
+
+**https://ro2342.github.io/nemo-w10m/**
+
+A página tem o certificado (`Nemo.cer`) e o pacote (`Nemo_ARM.appx`). Cada versão também fica em
+[Releases](https://github.com/ro2342/nemo-w10m/releases).
+
+### Requisitos
+- Windows 10 Mobile com **modo de desenvolvedor** e **interop unlock**. O app pede capabilities restritas (`codeGeneration`, que o JIT usa).
+- Celular ARM32. Testado num Lumia 950 XL.
+
+### Instalar
+1. Instale o `Nemo.cer` (Armazenamento: *Computador local → Pessoas Confiáveis*).
+2. Instale o `Nemo_ARM.appx`.
+3. O Nemo tem identidade própria (`Nemo` / `CN=ro2342`), então instala **ao lado** do app Gecko original sem substituir.
+
+## O que o Nemo tem
+
+| Área | O que faz |
 |---|---|
-| **JIT / executable memory** | The `codeGeneration` restricted capability + `VirtualAllocFromApp` / `VirtualProtectFromApp`. A force-included compat header remaps the allocators tree-wide; ARM I-cache flushing is added by a small wrapper. |
-| **No child processes** | Gecko is built **single-process** (`MOZ_FORCE_DISABLE_E10S=1`). |
-| **Sandbox / filesystem** | On an **interop-unlocked** device the appx may declare `broadFileSystemAccess` / `unrestrictedFileSystemAccess`. Interop unlock is what makes restricted capabilities available to a sideloaded app. |
+| **Barra** | Barra de endereço embaixo, igual ao Fenix: cadeado, contador de abas, menu ⋮. Some em tela cheia. |
+| **Editor de endereço** | Sugestões do histórico e dos favoritos enquanto você digita, e pesquisa com o mecanismo padrão. |
+| **Página inicial** | Sites mais visitados e recentes, com ícone. |
+| **Abas** | Grade com miniaturas, nova aba e fechar. |
+| **Menu ⋮** | Voltar, avançar, recarregar, favoritar, nova aba, favoritos, histórico, downloads, extensões, localizar na página, site para computador, configurações. |
+| **Configurações** | Mecanismo de pesquisa, proteção contra rastreamento (padrão/rígida), tamanho da fonte, sempre navegar no modo privado, apagar dados, tema (sistema/claro/escuro). |
+| **Extensões** | Busca e instala do addons.mozilla.org (API v5), mostra as permissões antes de instalar, liga/desliga, remove, abre as opções e o botão da extensão. |
+| **Idioma** | Usa os idiomas do celular nos sites (`Accept-Language`) e instala sozinho o pacote de idioma do Firefox. |
+| **Tema** | Segue o claro/escuro do celular, com as cores Acorn do Fenix. |
+| **Leveza** | Desliga Pocket, telemetria, Normandy, ML, shopping e activity-stream. Fonte padrão Segoe UI 18px. |
+| **Ícone** | Peixe-palhaço com globo, fundo transparente no tile e na lista de apps. |
 
-Full detail: [`docs/PORTING-W10M.md`](docs/PORTING-W10M.md).
-
-## Layout
+## Como funciona
 
 ```
-app/GeckoW10m/        C++/WinRT UWP shell (the browser UI)
-  ├─ App.cpp          application entry
-  ├─ MainPage.*       address bar, nav, tabs, engine host
-  ├─ client/          core models (preferences, search, tabs)
-  ├─ engine/          GeckoEngine wrapper + gecko_capi C ABI
-  └─ Package.appxmanifest   declares codeGeneration + restricted capabilities
-docs/                 porting notes, build status, w10m-ab-kit.md (about:config switches to compare on a Lumia)
-mozconfig/            the engine's build configuration (arm-uwp, single-process, JIT)
-patches/w10m/         the engine port as git format-patch files over the release tag
-tools/                build scripts (build-all.sh runs the whole chain)
-vendor/               mobile-config-firefox: the phone UI theme and default prefs
-engine/firefox/       Gecko submodule: the port's branch w10m-port, on Firefox 155.0.1
+┌──────────────── Gecko.exe (shell UWP, C++/WinRT) ─────────────────┐
+│  FenixUi.cpp  →  interface XAML (barra, menu, abas, telas)        │
+│        │  JSON "nemo.*"                ▲                           │
+│        ▼  observer gecko-w10m-bridge-reply   observer gecko-w10m-bridge
+│  ┌──────────────────── motor Gecko (xul.dll) ─────────────────┐   │
+│  │  nemo-ui.js (chrome)  ↔  gBrowser, Places, Search, Add-ons  │   │
+│  │  browser.xhtml escondido ([nemo-native]), só o conteúdo     │   │
+│  └─────────────────────────────────────────────────────────────┘   │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+- **Interface nativa:** `app/GeckoW10m/client/FenixUi.cpp`. Os ícones Acorn (MPL-2.0) ficam em `client/AcornIcons.h`.
+- **Ponte:** reaproveita a ponte JSON que já existia no upstream (`DrmBridge`). Mensagens `nemo.*` vão para
+  `nemo/chrome/nemo-ui.js`, que roda no chrome do Gecko. O protocolo está documentado no topo desse arquivo.
+- **`browser.xhtml` continua carregado,** porque as abas e as WebExtensions dependem dele, mas fica invisível
+  (`nemo/chrome/fenix.css`).
+- **Prefs:** `nemo/prefs/*.js` são juntadas em `browser/defaults/preferences/0-nemo.js`.
+
+### Pastas
+```
+app/GeckoW10m/        shell UWP (C++/WinRT): MainPage, client/FenixUi, engine/gecko_bootstrap
+  └─ engine/gecko_abi.h   ABI do Gecko declarada à mão (compila o shell sem os headers do motor)
+nemo/                 o que é do Nemo: chrome (nemo-ui.js, fenix.css), prefs, logo, INSTALL.txt
+vendor/               mobile-config-firefox (tema do postmarketOS + autoconfig)
+tools/ci-build-shell.sh   build do CI
+docs/, mozconfig/, patches/, engine/   herdados do upstream (port do motor)
 ```
 
 ## Build
 
-The build runs on x64 Windows and cross-compiles for 32-bit ARM. The tools below are the
-versions it is known to build with.
+### Pelo GitHub Actions (como o Nemo é feito)
+O CI **não compila o motor**. Ele faz assim:
+1. Baixa o appx do upstream `v155.0.1.186`, que já tem o motor compilado (`xul.dll`, `omni.ja`).
+2. Compila só o shell com MSVC ARM32 e clang-cl.
+3. Junta os arquivos do Nemo.
+4. Gera o `resources.pri`, empacota e assina.
 
-### Requirements
+Cada push em `master` publica uma release (`v155.0.1.<run>`). Branches `dev/**` compilam sem publicar.
+O build leva uns 6 minutos.
 
-| Tool | Version | Notes |
-|---|---|---|
-| Visual Studio 2022 | 17.14 (MSVC 14.44) | Workload "Desktop development with C++" plus the individual component **MSVC v143 ARM build tools**. 17.14 is the last release with ARM32 tools. |
-| Windows 10/11 SDK | 10.0.22621.0 | Headers, tools, cppwinrt. The newer 26100 dropped ARM32 libraries. |
-| Windows 10 SDK | 10.0.14393.0 | Optional: the shell links against it so the package starts on 1607 phones (`GECKO_W10M_SDK_LIB=10.0.14393.0`). |
-| VCLibs ARM | 14.00 | `Microsoft.VCLibs.arm.14.00.appx` under `C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0`, installed with the UWP workload of Visual Studio. The package carries its CRT from it. |
-| LLVM | 22.1 | clang-cl and lld-link, installed in `C:\Program Files\LLVM`. |
-| MozillaBuild | 4.2 | In `C:\mozilla-build`. Run the scripts from its `start-shell.bat` or any bash that has it on PATH. |
-| Rust | nightly (built with 1.96.0-nightly 2026-03-11) | The default toolchain, with the `rust-src` component: `rustup default nightly-2026-03-11`, `rustup component add rust-src`. The std for the ARM32 UWP target is compiled from source by `tools/uwp-install-std.sh`. |
-| cbindgen | 0.29 | `cargo install cbindgen` |
-| Node.js | 24 | On PATH. |
+Secrets necessários: `NEMO_PFX_BASE64` e `NEMO_PFX_PASSWORD` (certificado de assinatura `CN=ro2342`).
 
-All locations can be changed with environment variables; see the top of
-[`tools/env.sh`](tools/env.sh). The engine's object directory is `C:\rw-obj` by default
-(`GECKO_W10M_OBJ`); keep its path short, or libwebrtc's deepest objects exceed MAX_PATH.
-About 25 GB of free space are needed for it.
+### Motor completo (local)
+Para mexer em C++ do motor, siga o processo do upstream: VS 2022 17.14 com ARM32, SDK 10.0.22621, LLVM, MozillaBuild,
+Rust nightly e `bash tools/build-all.sh`. Os detalhes estão no [README do gecko-w10m](https://github.com/Computershik73/gecko-w10m#build)
+e em [`docs/PORTING-W10M.md`](docs/PORTING-W10M.md).
 
-### Get the engine
+## Créditos e licença
 
-Either way gives the same tree:
+- Port do Gecko para UWP/W10M: [Computershik73/gecko-w10m](https://github.com/Computershik73/gecko-w10m).
+- Tema e autoconfig: [mobile-config-firefox](https://gitlab.postmarketos.org/postmarketOS/mobile-config-firefox) (postmarketOS).
+- Ícones Acorn: Mozilla, MPL-2.0.
 
-```bash
-# a) the submodule, from the fork that carries the port's branch
-git submodule update --init --depth 1 engine/firefox
-
-# b) or plain Firefox at the tag in engine/release.txt, plus patches/w10m
-git clone --depth 1 --branch FIREFOX_155_0_1_RELEASE https://github.com/mozilla-firefox/firefox engine/firefox
-bash tools/apply-patches-w10m.sh      # or: tools\apply-patches-w10m.ps1
-```
-
-### Build the package
-
-```bash
-bash tools/build-all.sh
-```
-
-That fetches and patches the `windows` crate (`tools/prepare-windows-rs.sh`), builds the
-Rust std for the target once (`tools/uwp-install-std.sh`), builds the engine
-(`tools/browser-build.sh`), packages it (`tools/package.sh`) and builds, packs and signs
-the appx (`tools/build-appx.sh`). The package lands in `app/GeckoW10m/AppPackages/`,
-together with the certificate to trust on the phone and `INSTALL.txt`. A full engine build
-takes about half an hour on 16 cores; after that the steps can be run one by one.
-
-### Signing
-
-The package is signed with `app/GeckoW10m/Gecko.pfx` (not in the repository; password
-`gecko_w10m`, or `GECKO_W10M_PFX_PASSWORD`). When there is none, a self-signed certificate
-is made for the manifest's `Publisher`. The signer must match that Publisher exactly, so
-to publish your own build change `Publisher` in `app/GeckoW10m/Package.appxmanifest`
-(and `Name`, if it should not replace this app on a phone that has it).
-
-### Changing the engine
-
-Commit to the `w10m-port` branch in `engine/firefox`, then refresh the patches, which also
-checks that they rebuild the branch exactly, and commit them with the submodule:
-
-```bash
-bash tools/export-patches-w10m.sh
-```
-
-### Older scripts
-
-`tools/build-gecko-uwp.ps1`, `uwp-configure.sh`, `uwp-build.sh`, `uwp-build-std.sh` and
-`mozconfig/mozconfig.arm-uwp` are the SpiderMonkey-only bring-up from before the whole
-browser built; they are kept for reference and are not part of the build above.
-
-## License
-
-Shell code: GPL-3.0. `patches/` and the engine branch (Gecko modifications): MPL-2.0.
+Código do shell: GPL-3.0. Modificações no Gecko (`patches/`, branch do motor): MPL-2.0.
