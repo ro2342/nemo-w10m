@@ -8,6 +8,12 @@ with the JIT enabled, and its interface is a native XAML rebuild of Firefox for 
 It is a fork of [`Computershik73/gecko-w10m`](https://github.com/Computershik73/gecko-w10m), which ported the engine.
 Nemo keeps that engine and replaces its desktop-style interface with one made for a phone screen and touch.
 
+<p align="center">
+  <img src="docs/screenshots/store.jpg" width="300" alt="Nemo showing a store website on a Lumia 950 XL">
+  &nbsp;
+  <img src="docs/screenshots/instagram.jpg" width="300" alt="Nemo showing an Instagram profile on a Lumia 950 XL">
+</p>
+
 > Nemo is not affiliated with Mozilla. "Firefox" is a trademark of the Mozilla Foundation.
 
 ## Download
@@ -27,6 +33,12 @@ The page links the certificate (`Nemo.cer`) and the package (`Nemo_ARM.appx`). E
 2. Install `Nemo_ARM.appx`.
 3. Nemo has its own identity (`Nemo` / `CN=ro2342`), so it installs **next to** the original Gecko app instead of
    replacing it.
+
+### "Access is denied" when updating
+Windows can't replace Nemo's files while Nemo is still running, or while the installer was opened from inside Nemo.
+1. Close Nemo: hold the Back key, then swipe Nemo's card down (or tap its ×).
+2. Open the new `Nemo_ARM.appx` from the **Files** app (`Downloads\Nemo`), not from Nemo's downloads list.
+3. If it still fails, restart the phone and install again.
 
 ## Features
 
