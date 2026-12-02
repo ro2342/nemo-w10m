@@ -1,10 +1,21 @@
 # Nemo on MetroStore: listing kit
 
-Everything MetroStore needs to list Nemo, in one place. MetroStore
-([metrostore.github.io](https://metrostore.github.io)) is curated by hand by its maintainer
-(`janex-sagu`), who uploads each app to [`janex-sagu/metro-store-files`](https://github.com/janex-sagu/metro-store-files).
-There is no submission form: the request goes as an issue on
-[`janex-sagu/MetroStore`](https://github.com/janex-sagu/MetroStore/issues). The text to post is in [`ISSUE.md`](ISSUE.md).
+Everything MetroStore needs to list Nemo, in one place.
+
+## How MetroStore works (checked 2026-12-02)
+
+- **The store is the MetroStoreUWP app** by jan.exe (`janex-sagu` on GitHub). Landing page: [metrostore.github.io](https://metrostore.github.io).
+- **The catalog is a Blogger blog**, `metrostorewp.blogspot.com` (also `metrostore.my.id`). The app reads its JSON feed
+  and labels (Apps, Games, Astoria). Each app is a post that the developer writes by hand.
+- **New apps are announced** on the Telegram channel [@MetroStoreUWP](https://t.me/MetroStoreUWP), in this format:
+  name, publisher, version, size, description. Community ports and homebrew apps get listed too.
+- **No submission form, issue tracker or guide exists.** The app's About page has two buttons: "Telegram Channel"
+  (`t.me/MetroStoreUWP`) and "My Telegram" (`t.me/lord_janex`, the developer).
+- **So the request is a Telegram message to [@lord_janex](https://t.me/lord_janex).** The text is in [`MESSAGE.md`](MESSAGE.md).
+  Rod sends it from his own Telegram.
+
+Found by reading the MetroStoreUWP 1.6.0.0 appx (URLs in `MetroStoreUWP.dll`) and the channel's public page.
+An issue opened by mistake on `janex-sagu/MetroStore` (#1) was closed: that repo is only the landing page.
 
 ## Listing
 
@@ -44,8 +55,4 @@ Nemo is not affiliated with Mozilla.
 - [x] Rod confirmed the latest release installs and opens on the Lumia 950 XL (155.0.1.31)
 - [x] Search and address entry work from Nemo's bar (fixed in 155.0.1.28)
 - [x] Known issue listed in the main README: engine search suggestions don't show yet
-- [x] Rod approved posting (2026-12-02)
-
-## Where it was posted
-There is no other channel: the MetroStore repo has no issue template, no README and no contributing guide, and
-`metro-store-files` only holds the store's own update file. The request went as an issue on `janex-sagu/MetroStore`.
+- [ ] Rod sends [`MESSAGE.md`](MESSAGE.md) to @lord_janex on Telegram, attaching `icon-300.png` and the two screenshots
