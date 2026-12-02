@@ -1,5 +1,13 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — Ícone com fundo transparente
+
+**Pedido:** "o ícone precisa ter fundo transparente" (na v155.0.1.17 o tile ainda saía com o fundo grafite `#1C1B22`).
+
+**Feito:**
+- `Package.appxmanifest`: `VisualElements BackgroundColor` `#1C1B22` → `transparent` (tile segue a cor de destaque/tiles transparentes do sistema). Splash continua `#1C1B22`.
+- Novos `Square44x44Logo.targetsize-{16,24,32,48,256}.png` e `_altform-unplated` (sem placa colorida na lista de apps); makepri indexa sozinho.
+
 ## 2026-12-02 — Logo novo
 
 **Pedido:** "mude o logo, tire o fundo desse e use esse logo" (imagem 2000x2000: peixe-palhaço em volta de um globo, fundo rosa com cantos arredondados).
