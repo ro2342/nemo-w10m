@@ -1081,26 +1081,17 @@ struct FenixUi::Impl {
     StackPanel mark;
     mark.Orientation(Orientation::Horizontal);
     mark.Margin(ThicknessHelper::FromLengths(4, 8, 0, 28));
-    Border dot;
-    dot.Width(36);
-    dot.Height(36);
-    dot.CornerRadius(CornerRadiusHelper::FromUniformRadius(18));
-    LinearGradientBrush grad;
-    grad.StartPoint({0, 0});
-    grad.EndPoint({1, 1});
-    for (auto [color, offset] : {std::pair{Rgb(0x9059FF), 0.0},
-                                 std::pair{Rgb(0xFF4AA2), 0.6},
-                                 std::pair{Rgb(0xFFBD4F), 1.0}}) {
-      GradientStop s;
-      s.Color(color);
-      s.Offset(offset);
-      grad.GradientStops().Append(s);
-    }
-    dot.Background(grad);
-    mark.Children().Append(dot);
+    Image logo;
+    logo.Width(44);
+    logo.Height(44);
+    logo.VerticalAlignment(VerticalAlignment::Center);
+    logo.Source(Imaging::BitmapImage(winrt::Windows::Foundation::Uri(
+        L"ms-appx:///Assets/Square44x44Logo.targetsize-256_altform-unplated.png")));
+    mark.Children().Append(logo);
     auto word = Label(L"Nemo", 28);
     word.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
-    word.Margin(ThicknessHelper::FromLengths(12, 0, 0, 0));
+    word.Margin(ThicknessHelper::FromLengths(10, 0, 0, 0));
+    word.VerticalAlignment(VerticalAlignment::Center);
     mark.Children().Append(word);
     body.Children().Append(mark);
 

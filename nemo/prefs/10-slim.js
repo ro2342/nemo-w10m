@@ -27,6 +27,10 @@ pref("browser.discovery.enabled", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 pref("browser.urlbar.quicksuggest.enabled", false);
 pref("browser.urlbar.suggest.trending", false);
+// Search suggestions in Nemo's bar: Firefox gives up after 500 ms, which the
+// phone's connection often misses.
+pref("browser.search.suggest.enabled", true);
+pref("browser.search.suggest.timeout", 3000);
 pref("identity.fxaccounts.enabled", false);
 pref("browser.preferences.moreFromMozilla", false);
 

@@ -204,6 +204,8 @@
             }
             const res = await suggester.fetch({ searchString: text, inPrivateBrowsing: false,
                                                 engine, maxLocalResults: 0, maxRemoteResults: 6 });
+            log("search suggestions from " + engine.name + ": " +
+                ((res && res.remote) ? res.remote.length : "none"));
             return ((res && res.remote) || [])
                 .map(r => (typeof r === "string" ? r : r.value))
                 .filter(v => v && v !== text)
