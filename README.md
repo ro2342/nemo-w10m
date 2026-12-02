@@ -2,100 +2,108 @@
 
 # Nemo
 
-O **Nemo** é um navegador para **Windows 10 Mobile** (Lumia, ARM32). Usa o motor **Gecko do Firefox 155.0.1**, com JIT ligado,
-e tem a interface do Firefox for Android (Fenix) refeita em XAML nativo.
+**Nemo** is a web browser for **Windows 10 Mobile** (Lumia, ARM32). It runs the **Gecko engine from Firefox 155.0.1**
+with the JIT enabled, and its interface is a native XAML rebuild of Firefox for Android (Fenix).
 
-É um fork de [`Computershik73/gecko-w10m`](https://github.com/Computershik73/gecko-w10m), que fez o port do motor.
-O Nemo mantém esse motor e troca a interface "de PC" por uma feita para celular, com tela e toque de celular.
+It is a fork of [`Computershik73/gecko-w10m`](https://github.com/Computershik73/gecko-w10m), which ported the engine.
+Nemo keeps that engine and replaces its desktop-style interface with one made for a phone screen and touch.
 
-> O Nemo não é afiliado à Mozilla. "Firefox" é marca registrada da Mozilla Foundation.
+> Nemo is not affiliated with Mozilla. "Firefox" is a trademark of the Mozilla Foundation.
 
 ## Download
 
 **https://ro2342.github.io/nemo-w10m/**
 
-A página tem o certificado (`Nemo.cer`) e o pacote (`Nemo_ARM.appx`). Cada versão também fica em
+The page links the certificate (`Nemo.cer`) and the package (`Nemo_ARM.appx`). Every version is also listed under
 [Releases](https://github.com/ro2342/nemo-w10m/releases).
 
-### Requisitos
-- Windows 10 Mobile com **modo de desenvolvedor** e **interop unlock**. O app pede capabilities restritas (`codeGeneration`, que o JIT usa).
-- Celular ARM32. Testado num Lumia 950 XL.
+### Requirements
+- Windows 10 Mobile with **Developer mode** and **interop unlock**. The app declares restricted capabilities
+  (`codeGeneration`, which the JIT needs).
+- An ARM32 phone. Tested on a Lumia 950 XL.
 
-### Instalar
-1. Instale o `Nemo.cer` (Armazenamento: *Computador local → Pessoas Confiáveis*).
-2. Instale o `Nemo_ARM.appx`.
-3. O Nemo tem identidade própria (`Nemo` / `CN=ro2342`), então instala **ao lado** do app Gecko original sem substituir.
+### Install
+1. Install `Nemo.cer` (store location *Local Machine → Trusted People*).
+2. Install `Nemo_ARM.appx`.
+3. Nemo has its own identity (`Nemo` / `CN=ro2342`), so it installs **next to** the original Gecko app instead of
+   replacing it.
 
-## O que o Nemo tem
+## Features
 
-| Área | O que faz |
+| Area | What it does |
 |---|---|
-| **Barra** | Barra de endereço embaixo, igual ao Fenix: cadeado, contador de abas, menu ⋮. Some em tela cheia. |
-| **Editor de endereço** | Sugestões do histórico e dos favoritos enquanto você digita, e pesquisa com o mecanismo padrão. |
-| **Página inicial** | Sites mais visitados e recentes, com ícone. |
-| **Abas** | Grade com miniaturas, nova aba e fechar. |
-| **Menu ⋮** | Voltar, avançar, recarregar, favoritar, nova aba, favoritos, histórico, downloads, extensões, localizar na página, site para computador, configurações. |
-| **Configurações** | Mecanismo de pesquisa, proteção contra rastreamento (padrão/rígida), tamanho da fonte, sempre navegar no modo privado, apagar dados, tema (sistema/claro/escuro). |
-| **Extensões** | Busca e instala do addons.mozilla.org (API v5), mostra as permissões antes de instalar, liga/desliga, remove, abre as opções e o botão da extensão. |
-| **Idioma** | Usa os idiomas do celular nos sites (`Accept-Language`) e instala sozinho o pacote de idioma do Firefox. |
-| **Tema** | Segue o claro/escuro do celular, com as cores Acorn do Fenix. |
-| **Leveza** | Desliga Pocket, telemetria, Normandy, ML, shopping e activity-stream. Fonte padrão Segoe UI 18px. |
-| **Ícone** | Peixe-palhaço com globo, fundo transparente no tile e na lista de apps. |
+| **Toolbar** | Address bar at the bottom, like Fenix: lock icon, tab counter, ⋮ menu. Hidden in fullscreen. |
+| **Address editor** | Suggestions from history and bookmarks as you type; searches with the default engine. |
+| **Home page** | Top sites and recently visited, with icons. |
+| **Tabs** | Grid with thumbnails, new tab, close. |
+| **⋮ menu** | Back, forward, reload, bookmark, new tab, bookmarks, history, downloads, extensions, find in page, desktop site, settings. |
+| **Settings** | Search engine, tracking protection (standard/strict), font size, always use private browsing, clear data, theme (system/light/dark). |
+| **Extensions** | Search and install from addons.mozilla.org (API v5), review permissions before installing, enable/disable, remove, open options and the extension's button. |
+| **Theme** | Follows the phone's light/dark setting, with Fenix's Acorn colors. |
+| **Lightweight** | Pocket, telemetry, Normandy, ML, shopping and activity-stream turned off. Default font Segoe UI 18px. |
 
-## Como funciona
+## Languages
+
+| Part | Languages |
+|---|---|
+| **Nemo's own interface** (toolbar, menu, tabs, settings, extensions screens) | **Brazilian Portuguese only**, for now. |
+| **Firefox's internal pages and dialogs** (about: pages, downloads, prompts) | Follows the phone's first language. Nemo installs the matching Firefox language pack from addons.mozilla.org on first run. |
+| **Websites** | Receive the phone's language list (`Accept-Language`). |
+
+## How it works
 
 ```
-┌──────────────── Gecko.exe (shell UWP, C++/WinRT) ─────────────────┐
-│  FenixUi.cpp  →  interface XAML (barra, menu, abas, telas)        │
-│        │  JSON "nemo.*"                ▲                           │
+┌──────────────── Gecko.exe (UWP shell, C++/WinRT) ─────────────────┐
+│  FenixUi.cpp  →  XAML interface (toolbar, menu, tabs, screens)    │
+│        │  "nemo.*" JSON                ▲                           │
 │        ▼  observer gecko-w10m-bridge-reply   observer gecko-w10m-bridge
-│  ┌──────────────────── motor Gecko (xul.dll) ─────────────────┐   │
+│  ┌──────────────────── Gecko engine (xul.dll) ────────────────┐   │
 │  │  nemo-ui.js (chrome)  ↔  gBrowser, Places, Search, Add-ons  │   │
-│  │  browser.xhtml escondido ([nemo-native]), só o conteúdo     │   │
+│  │  browser.xhtml hidden ([nemo-native]), content area only    │   │
 │  └─────────────────────────────────────────────────────────────┘   │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
-- **Interface nativa:** `app/GeckoW10m/client/FenixUi.cpp`. Os ícones Acorn (MPL-2.0) ficam em `client/AcornIcons.h`.
-- **Ponte:** reaproveita a ponte JSON que já existia no upstream (`DrmBridge`). Mensagens `nemo.*` vão para
-  `nemo/chrome/nemo-ui.js`, que roda no chrome do Gecko. O protocolo está documentado no topo desse arquivo.
-- **`browser.xhtml` continua carregado,** porque as abas e as WebExtensions dependem dele, mas fica invisível
+- **Native interface:** `app/GeckoW10m/client/FenixUi.cpp`. Acorn icons (MPL-2.0) live in `client/AcornIcons.h`.
+- **Bridge:** Nemo reuses the JSON bridge that upstream already had (`DrmBridge`). `nemo.*` messages go to
+  `nemo/chrome/nemo-ui.js`, which runs in Gecko's chrome. The protocol is documented at the top of that file.
+- **`browser.xhtml` is still loaded,** because tabs and WebExtensions depend on it, but it is hidden
   (`nemo/chrome/fenix.css`).
-- **Prefs:** `nemo/prefs/*.js` são juntadas em `browser/defaults/preferences/0-nemo.js`.
+- **Prefs:** `nemo/prefs/*.js` are joined into `browser/defaults/preferences/0-nemo.js`.
 
-### Pastas
+### Layout
 ```
-app/GeckoW10m/        shell UWP (C++/WinRT): MainPage, client/FenixUi, engine/gecko_bootstrap
-  └─ engine/gecko_abi.h   ABI do Gecko declarada à mão (compila o shell sem os headers do motor)
-nemo/                 o que é do Nemo: chrome (nemo-ui.js, fenix.css), prefs, logo, INSTALL.txt
-vendor/               mobile-config-firefox (tema do postmarketOS + autoconfig)
-tools/ci-build-shell.sh   build do CI
-docs/, mozconfig/, patches/, engine/   herdados do upstream (port do motor)
+app/GeckoW10m/        UWP shell (C++/WinRT): MainPage, client/FenixUi, engine/gecko_bootstrap
+  └─ engine/gecko_abi.h   Gecko ABI declared by hand (builds the shell without the engine headers)
+nemo/                 Nemo's own files: chrome (nemo-ui.js, fenix.css), prefs, logo, INSTALL.txt
+vendor/               mobile-config-firefox (postmarketOS theme + autoconfig)
+tools/ci-build-shell.sh   the CI build
+docs/, mozconfig/, patches/, engine/   inherited from upstream (the engine port)
 ```
 
 ## Build
 
-### Pelo GitHub Actions (como o Nemo é feito)
-O CI **não compila o motor**. Ele faz assim:
-1. Baixa o appx do upstream `v155.0.1.186`, que já tem o motor compilado (`xul.dll`, `omni.ja`).
-2. Compila só o shell com MSVC ARM32 e clang-cl.
-3. Junta os arquivos do Nemo.
-4. Gera o `resources.pri`, empacota e assina.
+### On GitHub Actions (how Nemo is built)
+The CI **does not compile the engine**. It:
+1. Downloads upstream's `v155.0.1.186` appx, which already contains the compiled engine (`xul.dll`, `omni.ja`).
+2. Compiles only the shell, with MSVC ARM32 and clang-cl.
+3. Adds Nemo's files.
+4. Generates `resources.pri`, packs and signs.
 
-Cada push em `master` publica uma release (`v155.0.1.<run>`). Branches `dev/**` compilam sem publicar.
-O build leva uns 6 minutos.
+Every push to `master` publishes a release (`v155.0.1.<run>`). `dev/**` branches build without publishing.
+A build takes about 6 minutes.
 
-Secrets necessários: `NEMO_PFX_BASE64` e `NEMO_PFX_PASSWORD` (certificado de assinatura `CN=ro2342`).
+Required secrets: `NEMO_PFX_BASE64` and `NEMO_PFX_PASSWORD` (signing certificate `CN=ro2342`).
 
-### Motor completo (local)
-Para mexer em C++ do motor, siga o processo do upstream: VS 2022 17.14 com ARM32, SDK 10.0.22621, LLVM, MozillaBuild,
-Rust nightly e `bash tools/build-all.sh`. Os detalhes estão no [README do gecko-w10m](https://github.com/Computershik73/gecko-w10m#build)
-e em [`docs/PORTING-W10M.md`](docs/PORTING-W10M.md).
+### Full engine (local)
+To change the engine's C++, follow upstream's process: VS 2022 17.14 with the ARM32 tools, SDK 10.0.22621, LLVM,
+MozillaBuild, Rust nightly, then `bash tools/build-all.sh`. Details are in the
+[gecko-w10m README](https://github.com/Computershik73/gecko-w10m#build) and in [`docs/PORTING-W10M.md`](docs/PORTING-W10M.md).
 
-## Créditos e licença
+## Credits and license
 
-- Port do Gecko para UWP/W10M: [Computershik73/gecko-w10m](https://github.com/Computershik73/gecko-w10m).
-- Tema e autoconfig: [mobile-config-firefox](https://gitlab.postmarketos.org/postmarketOS/mobile-config-firefox) (postmarketOS).
-- Ícones Acorn: Mozilla, MPL-2.0.
+- Gecko port to UWP / Windows 10 Mobile: [Computershik73/gecko-w10m](https://github.com/Computershik73/gecko-w10m).
+- Theme and autoconfig: [mobile-config-firefox](https://gitlab.postmarketos.org/postmarketOS/mobile-config-firefox) (postmarketOS).
+- Acorn icons: Mozilla, MPL-2.0.
 
-Código do shell: GPL-3.0. Modificações no Gecko (`patches/`, branch do motor): MPL-2.0.
+Shell code: GPL-3.0. Gecko modifications (`patches/`, the engine branch): MPL-2.0.

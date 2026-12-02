@@ -1,5 +1,13 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — README em inglês + idiomas
+
+**Pedido:** "precisamos saber quais idiomas o Nemo oferece? a readme deveria ser em inglês."
+
+**Levantamento:** os ~267 textos da interface nativa (`FenixUi.cpp`) e os toasts de `nemo-ui.js` estão fixos em pt-BR. As páginas internas do Firefox seguem o 1º idioma do celular por langpack do AMO (`applyLanguages`), e os sites recebem `intl.accept_languages` com a lista do celular.
+
+**Feito:** README traduzido pro inglês, com uma seção "Languages" que diz isso com clareza. Traduzir a interface (en + pt-BR seguindo o celular) fica como proposta pro Rod.
+
 ## 2026-12-02 — README do Nemo + MetroStore
 
 **Pedido:** "atualize o readme do projeto atualizando tudo o que fizemos" e "verifique no metrostore como posso publicar esse app lá".
