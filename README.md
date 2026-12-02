@@ -5,8 +5,12 @@
 **Nemo** is a web browser for **Windows 10 Mobile** (Lumia, ARM32). It runs the **Gecko engine from Firefox 155.0.1**
 with the JIT enabled, and its interface is a native XAML rebuild of Firefox for Android (Fenix).
 
-It is a fork of [`Computershik73/gecko-w10m`](https://github.com/Computershik73/gecko-w10m), which ported the engine.
-Nemo keeps that engine and replaces its desktop-style interface with one made for a phone screen and touch.
+> **Built on [Computershik73's gecko-w10m](https://github.com/Computershik73/gecko-w10m).** Porting Gecko to UWP and
+> Windows 10 Mobile, with the JIT, is his work, and Nemo runs his engine build unchanged. The original port keeps the
+> desktop Firefox interface adapted for phones by postmarketOS; Nemo is a variant that swaps it for a native
+> Fenix-style interface. If you prefer the original, use [gecko-w10m](https://github.com/Computershik73/gecko-w10m).
+
+Found a bug or want something? [Open an issue](https://github.com/ro2342/nemo-w10m/issues/new/choose).
 
 <p align="center">
   <img src="docs/screenshots/store.jpg" width="300" alt="Nemo showing a store website on a Lumia 950 XL">
@@ -124,7 +128,7 @@ MozillaBuild, Rust nightly, then `bash tools/build-all.sh`. Details are in the
 
 ## Credits and license
 
-- Gecko port to UWP / Windows 10 Mobile: [Computershik73/gecko-w10m](https://github.com/Computershik73/gecko-w10m).
+- **Gecko engine port to UWP / Windows 10 Mobile (JIT included): [Computershik73](https://github.com/Computershik73), [gecko-w10m](https://github.com/Computershik73/gecko-w10m).** Nemo uses his engine build (`Gecko_155.0.1.186_ARM.appx`) as is.
 - Theme and autoconfig: [mobile-config-firefox](https://gitlab.postmarketos.org/postmarketOS/mobile-config-firefox) (postmarketOS).
 - Acorn icons: Mozilla, MPL-2.0.
 

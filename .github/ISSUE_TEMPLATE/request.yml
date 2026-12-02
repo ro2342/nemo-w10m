@@ -1,0 +1,11 @@
+name: Feature request
+description: Something you'd like Nemo to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like
+      description: What it should do and why it would help you.
+    validations:
+      required: true

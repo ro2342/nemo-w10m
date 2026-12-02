@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in Nemo doesn't work
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Nemo version
+      description: Settings → About (e.g. 155.0.1.31)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Windows build
+      placeholder: Lumia 950 XL, 10.0.15254
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead. A site address helps.
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: Optional. Drag images here.
