@@ -29,6 +29,7 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
 ## Entregas (índice)
 
+- 2026-12-02 — Ícone sem corte embaixo: logo menor e subido acima do nome do tile; margem nos ícones da lista. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — Ícone com fundo transparente: tile `BackgroundColor="transparent"` + ícones `targetsize-*_altform-unplated` na lista de apps. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — Logo novo (peixe-palhaço + globo, sem fundo) em todos os ícones/tiles/splash; fonte em `nemo/nemo-logo.png`. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-01 — Fix: trocar mecanismo de pesquisa (getEngineByName é síncrono). Detalhe: `ai/CHANGELOG.md`.

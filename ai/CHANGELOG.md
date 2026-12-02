@@ -1,5 +1,13 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — Ícone cortado embaixo
+
+**Pedido:** "o ícone está com a parte de baixo cortada" (v155.0.1.18).
+
+**Causa:** os PNGs estavam inteiros; no tile o nome "Nemo" fica sobre a faixa de baixo, e os ícones da lista ocupavam 100% sem margem.
+
+**Feito:** tiles 150/wide com logo a 56%/62% centralizado nos 80% de cima (310: 85%); 44/targetsize a 84%, store 90%, 71 a 72%. Splash igual.
+
 ## 2026-12-02 — Ícone com fundo transparente
 
 **Pedido:** "o ícone precisa ter fundo transparente" (na v155.0.1.17 o tile ainda saía com o fundo grafite `#1C1B22`).
