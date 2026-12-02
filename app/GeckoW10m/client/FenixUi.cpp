@@ -1,6 +1,7 @@
 // FenixUi.cpp -- nemo-w10m: see FenixUi.h.
 #include "pch.h"
 #include "client/FenixUi.h"
+#include "client/FileBridge.h"
 
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
 #include <winrt/Windows.Data.Json.h>
@@ -786,7 +787,10 @@ struct FenixUi::Impl {
     item(acorn::k_bookmark, Tr(L"Favoritos"), [this]() { OpenList(L"bookmarks"); });
     item(acorn::k_history, Tr(L"Histórico"), [this]() { OpenList(L"history"); });
     item(acorn::k_download, Tr(L"Downloads"),
-         [this]() { MenuOpen(L"about:downloads"); });
+         [this]() {
+           CloseAll();
+           OpenDownloadsFolder([this]() { MenuOpen(L"about:downloads"); });
+         });
     item(acorn::k_extension, Tr(L"Extensões"), [this]() { OpenAddons(); });
     item(acorn::k_find_in_page, Tr(L"Localizar na página"),
          [this]() { MenuDo(L"nemo.find"); });
@@ -1467,6 +1471,7 @@ struct FenixUi::Impl {
     const std::wstring tracking(s.GetNamedString(L"tracking", L"standard"));
     const int font = (int)s.GetNamedNumber(L"fontScale", 100);
     const bool alwaysPrivate = s.GetNamedBoolean(L"alwaysPrivate", false);
+    const bool askSave = s.GetNamedBoolean(L"askSave", true);
 
     if (settingsPage == L"engine") {
       std::vector<std::pair<std::wstring, std::wstring>> opts;
@@ -1556,6 +1561,14 @@ struct FenixUi::Impl {
     b.Children().Append(SettingRow(Tr(L"Tamanho do texto"), std::to_wstring(font) + L"%",
                                    [this]() { settingsPage = L"font"; ShowSettings(); }, nullptr,
                                    acorn::k_find_in_page));
+    b.Children().Append(Section(Tr(L"Downloads")));
+    b.Children().Append(SettingRow(Tr(L"Perguntar onde salvar cada arquivo"),
+                                   askSave ? Tr(L"Você escolhe a pasta e o nome")
+                                           : Tr(L"Vai direto para Downloads\\Nemo"),
+                                   [this, askSave]() {
+                                     SetPref(L"askSave", JsonValue::CreateBooleanValue(!askSave));
+                                   },
+                                   Switch(askSave), acorn::k_download));
     b.Children().Append(Section(Tr(L"Privacidade e segurança")));
     b.Children().Append(SettingRow(Tr(L"Proteção contra rastreamento"),
                                    tracking == L"strict" ? Tr(L"Rigorosa") : Tr(L"Padrão"),

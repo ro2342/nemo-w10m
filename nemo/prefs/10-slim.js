@@ -37,6 +37,8 @@ pref("browser.search.suggest.timeout", 3000);
 pref("browser.download.alwaysOpenPanel", false);
 pref("browser.download.panel.shown", true);
 pref("browser.download.manager.alertOnEXEOpen", false);
+// Ask where to save each download (the system's Save As); Settings turns it off.
+pref("browser.download.useDownloadDir", false);
 pref("identity.fxaccounts.enabled", false);
 pref("browser.preferences.moreFromMozilla", false);
 

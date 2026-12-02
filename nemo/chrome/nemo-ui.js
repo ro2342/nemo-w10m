@@ -514,6 +514,7 @@
             tracking: Services.prefs.getStringPref("browser.contentblocking.category", "standard"),
             fontScale: Services.prefs.getIntPref("font.size.systemFontScale", 100),
             alwaysPrivate: Services.prefs.getBoolPref("browser.privatebrowsing.autostart", false),
+            askSave: !Services.prefs.getBoolPref("browser.download.useDownloadDir", true),
             languages: Services.prefs.getStringPref("intl.accept_languages", ""),
             appLocale: Services.locale.appLocaleAsBCP47,
             version: Services.prefs.getStringPref("gecko.port.version", ""),
@@ -646,6 +647,11 @@
                     break;
                 case "alwaysPrivate":
                     Services.prefs.setBoolPref("browser.privatebrowsing.autostart", !!v);
+                    break;
+                case "askSave":
+                    // Off: Firefox asks with the system's Save As (FileSavePicker,
+                    // client/FileBridge.cpp), which picks the folder and the name.
+                    Services.prefs.setBoolPref("browser.download.useDownloadDir", !v);
                     break;
                 case "clear": {
                     const cd = Ci.nsIClearDataService;

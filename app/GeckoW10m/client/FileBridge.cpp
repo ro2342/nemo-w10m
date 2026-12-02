@@ -92,6 +92,9 @@ bool UnderStaging(std::wstring const& path) {
 // download's copy, by the staged path; "s" the file picked in a Save As, by
 // the staged path handed to the engine instead; "d" a folder picked in the
 // settings, by its path.
+// The phone's Downloads\Nemo, once the app has written there.
+constexpr wchar_t kDownloadsToken[] = L"nemo-downloads";
+
 std::wstring Token(wchar_t kind, std::wstring const& path) {
   unsigned long long hash = 14695981039346656037ull;
   for (wchar_t c : Lower(path)) {
@@ -590,6 +593,11 @@ JsonObject Export(std::wstring const& path, std::wstring const& dir) {
                  .get();
       step = L"copying into Downloads";
       staged.CopyAndReplaceAsync(copy).get();
+      try {
+        StorageFolder parent = copy.GetParentAsync().get();
+        if (parent) Remember(kDownloadsToken, parent);
+      } catch (...) {
+      }
     }
     Remember(Token(L'x', path), copy);
     const std::wstring where(copy.Path());
@@ -715,6 +723,49 @@ void InstallFileBridge(HMODULE xul,
       CleanUp(std::wstring(ApplicationData::Current().TemporaryFolder().Path()),
               false, kKeepPickedFor);
     } catch (...) {
+    }
+  }).detach();
+}
+
+// The menu's "Downloads": the phone's Downloads\Nemo in the Files app. The
+// folder is the one remembered when a download was copied there; before any,
+// a throwaway file is created there to find it. onFail runs on the UI thread
+// when the system shows nothing.
+void OpenDownloadsFolder(std::function<void()> onFail) {
+  std::thread([onFail]() {
+    try {
+      winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    } catch (...) {
+    }
+    StorageFolder folder{nullptr};
+    try {
+      if (Remembered(kDownloadsToken)) {
+        folder = StorageApplicationPermissions::FutureAccessList()
+                     .GetFolderAsync(winrt::hstring(kDownloadsToken))
+                     .get();
+      }
+    } catch (...) {
+      folder = nullptr;
+    }
+    if (!folder) {
+      try {
+        StorageFile probe =
+            DownloadsFolder::CreateFileAsync(
+                L"nemo.tmp", CreationCollisionOption::GenerateUniqueName)
+                .get();
+        folder = probe.GetParentAsync().get();
+        probe.DeleteAsync(StorageDeleteOption::PermanentDelete).get();
+        if (folder) Remember(kDownloadsToken, folder);
+      } catch (winrt::hresult_error const& error) {
+        Log::Write(L"open: no Downloads folder", std::wstring(error.message()));
+        folder = nullptr;
+      }
+    }
+    if (folder) {
+      LaunchFolder(folder, std::wstring(folder.Path()));
+    } else if (onFail && gUi) {
+      gUi.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
+                   [onFail]() { onFail(); });
     }
   }).detach();
 }

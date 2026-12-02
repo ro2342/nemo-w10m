@@ -19,6 +19,7 @@
 
 #include <windows.h>
 
+#include <functional>
 #include <string>
 
 #include <winrt/Windows.Data.Json.h>
@@ -28,6 +29,10 @@ namespace gecko_w10m::client {
 
 // Resolves the engine's entry points in xul and installs the shell's side.
 // Safe to call more than once; does nothing after the first success.
+// Shows the phone's Downloads\Nemo in the Files app; onFail (UI thread) if
+// the system shows nothing.
+void OpenDownloadsFolder(std::function<void()> onFail);
+
 void InstallFileBridge(HMODULE xul,
                        winrt::Windows::UI::Core::CoreDispatcher const& ui);
 
