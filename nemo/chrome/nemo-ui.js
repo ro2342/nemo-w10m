@@ -352,7 +352,8 @@
             send({ op: "nemo.toast", text: t("pinFail") });
             return;
         }
-        const doc = browser.contentDocument;
+        let doc = null;
+        try { doc = browser.contentDocument; } catch (e) {}
         let name = win.gBrowser.selectedTab.label || page.host;
         let start = page.spec;
         let background = "";
@@ -392,16 +393,53 @@
         // Biggest first; at the same size an "any" icon over a maskable one.
         icons.sort((a, b) => (b.size - a.size) || (a.maskable - b.maskable));
 
+        // Whatever goes wrong with the icon, the tile is still made: the
+        // shell falls back to Nemo's own logo when no image comes.
+        const id = tileKey(start);
+        let png = "";
+        try {
+            png = await drawTile(win, icons, background, name);
+        } catch (e) {
+            log("pin: no tile image: " + e);
+        }
+        log("pin: " + start + " as " + name + (png ? " (" + png.length + " chars)" : " (no image)"));
+        send({ op: "nemo.pin", id, name: String(name).slice(0, 40), url: start, png });
+    };
+
+    // An icon fetched as bytes and decoded from a blob: drawing it never
+    // taints the canvas (an <img> straight from another site can, and then
+    // the PNG cannot be read back). SVG has no ImageBitmap; it goes through
+    // an <img> on a blob: URL, which is ours.
+    const loadIcon = async (win, url) => {
+        const res = await win.fetch(url, { credentials: "include" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
+        try {
+            return { img: await win.createImageBitmap(blob), done() {} };
+        } catch (e) {
+            const u = win.URL.createObjectURL(blob);
+            const img = new win.Image();
+            img.src = u;
+            try {
+                await img.decode();
+            } catch (err) {
+                win.URL.revokeObjectURL(u);
+                throw err;
+            }
+            return { img, done() { win.URL.revokeObjectURL(u); } };
+        }
+    };
+
+    const drawTile = async (win, icons, background, name) => {
         const S = 300;
         const canvas = win.document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
         canvas.width = S; canvas.height = S;
         const ctx = canvas.getContext("2d");
         let drawn = false;
         for (const icon of icons) {
+            let got = null;
             try {
-                const img = new win.Image();
-                img.src = icon.url;
-                await img.decode();
+                got = await loadIcon(win, icon.url);
                 ctx.clearRect(0, 0, S, S);
                 ctx.fillStyle = background || "#ffffff";
                 ctx.fillRect(0, 0, S, S);
@@ -410,12 +448,14 @@
                 // in the middle with room around it, like Start's own tiles.
                 const box = icon.maskable ? S : Math.round(S * (icon.size >= 96 ? 0.62 : 0.4));
                 const off = Math.round((S - box) / 2);
-                ctx.drawImage(img, off, off, box, box);
+                ctx.drawImage(got.img, off, off, box, box);
                 drawn = true;
-                break;
             } catch (e) {
                 log("pin: icon " + icon.url + ": " + e);
+            } finally {
+                if (got) got.done();
             }
+            if (drawn) break;
         }
         if (!drawn) {
             ctx.fillStyle = background || "#592acb";
@@ -426,22 +466,7 @@
             ctx.textBaseline = "middle";
             ctx.fillText((name || "?").trim().charAt(0).toUpperCase(), S / 2, S / 2);
         }
-        try {
-            const id = tileKey(start);
-            const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
-            const bytes = new Uint8Array(await blob.arrayBuffer());
-            const dir = PathUtils.join(PathUtils.parent(PathUtils.profileDir), "tiles");
-            await (win.IOUtils || IOUtils).makeDirectory(dir, { ignoreExisting: true });
-            // A new file name each time: Start keeps an old image by its URI.
-            const file = id + "-" + Date.now().toString(36) + ".png";
-            await (win.IOUtils || IOUtils).write(PathUtils.join(dir, file), bytes);
-            log("pin: " + start + " as " + name);
-            send({ op: "nemo.pin", id, name: String(name).slice(0, 40), url: start,
-                   image: "ms-appdata:///local/tiles/" + file });
-        } catch (e) {
-            log("pin: " + e);
-            send({ op: "nemo.toast", text: t("pinFail") });
-        }
+        return canvas.toDataURL("image/png");
     };
 
     // ---- commands ---------------------------------------------------------

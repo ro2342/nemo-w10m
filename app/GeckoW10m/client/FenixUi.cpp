@@ -15,6 +15,7 @@
 #include <winrt/Windows.UI.Xaml.Shapes.h>
 
 #include <chrono>
+#include <thread>
 #include <cwctype>
 #include <functional>
 #include <limits>
@@ -2009,26 +2010,73 @@ struct FenixUi::Impl {
   }
 
   // chrome measured the site (nemo-ui.js "nemo.pinInfo") and drew its tile
-  // image into LocalState\tiles; the tile launches the app with the URL.
+  // as a PNG data URL. The shell writes it to LocalState\tiles itself and
+  // makes the tile, which launches the app with "nemo-app:<url>". No image,
+  // or one Start refuses: the tile gets Nemo's own logo instead.
   void Pin(JsonObject const& msg) {
-    using namespace winrt::Windows::UI::StartScreen;
     const std::wstring id(msg.GetNamedString(L"id", L""));
     const std::wstring name(msg.GetNamedString(L"name", L""));
     const std::wstring target(msg.GetNamedString(L"url", L""));
-    const std::wstring image(msg.GetNamedString(L"image", L""));
-    if (id.empty() || target.empty() || image.empty()) return;
+    const std::wstring png(msg.GetNamedString(L"png", L""));
+    if (id.empty() || target.empty()) return;
+    const size_t comma = png.find(L',');
+    if (comma == std::wstring::npos) {
+      CreateTile(id, name, target, L"");
+      return;
+    }
+    const std::wstring base64 = png.substr(comma + 1);
+    std::thread([id, name, target, base64]() {
+      try {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+      } catch (...) {
+      }
+      std::wstring image;
+      try {
+        using namespace winrt::Windows::Storage;
+        auto buffer = winrt::Windows::Security::Cryptography::CryptographicBuffer::
+            DecodeFromBase64String(hstring(base64));
+        auto folder = ApplicationData::Current()
+                          .LocalFolder()
+                          .CreateFolderAsync(L"tiles", CreationCollisionOption::OpenIfExists)
+                          .get();
+        // A new name each time: Start keeps an image it has seen by its URI.
+        const std::wstring file = id + L"-" + std::to_wstring(::GetTickCount64()) + L".png";
+        auto out = folder.CreateFileAsync(hstring(file),
+                                          CreationCollisionOption::ReplaceExisting).get();
+        FileIO::WriteBufferAsync(out, buffer).get();
+        image = L"ms-appdata:///local/tiles/" + file;
+      } catch (winrt::hresult_error const& error) {
+        Log::Write(L"pin: could not write the image", std::wstring(error.message()));
+      } catch (...) {
+        Log::Write(L"pin: could not write the image");
+      }
+      if (!gDispatcher) return;
+      gDispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
+                           [id, name, target, image]() {
+                             if (gImpl) gImpl->CreateTile(id, name, target, image);
+                           });
+    }).detach();
+  }
+
+  void CreateTile(std::wstring const& id, std::wstring const& name,
+                  std::wstring const& target, std::wstring const& image) {
+    using namespace winrt::Windows::UI::StartScreen;
+    const std::wstring logoUri =
+        image.empty() ? std::wstring(L"ms-appx:///Assets/Square150x150Logo.png") : image;
     try {
-      winrt::Windows::Foundation::Uri logo{hstring(image)};
-      SecondaryTile tile(hstring(id), hstring(name.empty() ? target : name),
-                         hstring(L"nemo-app:" + target), logo, TileSize::Square150x150);
+      winrt::Windows::Foundation::Uri logo{hstring(logoUri)};
+      SecondaryTile tile;
+      tile.TileId(hstring(id));
+      tile.DisplayName(hstring(name.empty() ? target : name));
+      tile.Arguments(hstring(L"nemo-app:" + target));
       auto visuals = tile.VisualElements();
+      visuals.Square150x150Logo(logo);
       visuals.ShowNameOnSquare150x150Logo(true);
       try {
         visuals.Square71x71Logo(logo);
-        visuals.Square44x44Logo(logo);
       } catch (...) {
       }
-      Log::Write(L"pin: asking for a tile", target);
+      Log::Write(L"pin: asking for a tile with " + logoUri, target);
       auto op = tile.RequestCreateAsync();
       op.Completed([](winrt::Windows::Foundation::IAsyncOperation<bool> const& done,
                       winrt::Windows::Foundation::AsyncStatus) {
@@ -2040,8 +2088,14 @@ struct FenixUi::Impl {
         Log::Write(ok ? L"pin: tile created" : L"pin: tile not created");
       });
     } catch (winrt::hresult_error const& error) {
-      Log::Write(L"pin: failed", std::wstring(error.message()));
-      Toast(Tr(L"Não deu para fixar esta página"));
+      Log::Write(L"pin: failed with " + logoUri, std::wstring(error.message()));
+      if (!image.empty()) {
+        CreateTile(id, name, target, L"");
+        return;
+      }
+      Toast(std::wstring(Tr(L"Não deu para fixar esta página")) + L" (" +
+            std::wstring(error.message()) +
+            L")");
     }
   }
 };
