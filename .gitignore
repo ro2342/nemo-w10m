@@ -45,3 +45,8 @@ obj-arm-uwp/
 
 # nemo-w10m: signing material (pfx + senha) fica só local / em secrets
 /.signing/
+
+# Notas pessoais do Rod (só locais, fora do repo público)
+/ai/
+/CLAUDE.md
+/PROGRESS.md
