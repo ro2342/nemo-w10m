@@ -31,6 +31,12 @@ pref("browser.urlbar.suggest.trending", false);
 // phone's connection often misses.
 pref("browser.search.suggest.enabled", true);
 pref("browser.search.suggest.timeout", 3000);
+// Downloads: no desktop panel popping up (Nemo shows a snackbar), and no
+// "this is an executable" question when opening .cer/.appx, which is how apps
+// get installed on the phone.
+pref("browser.download.alwaysOpenPanel", false);
+pref("browser.download.panel.shown", true);
+pref("browser.download.manager.alertOnEXEOpen", false);
 pref("identity.fxaccounts.enabled", false);
 pref("browser.preferences.moreFromMozilla", false);
 

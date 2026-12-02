@@ -20,6 +20,7 @@
 //   nemo.open {url}        open an internal page (about:preferences, ...)
 //   nemo.history / nemo.bookmarks   ask for the lists
 //   nemo.suggest {text}    history/bookmark matches for the address bar
+//   nemo.openDownload {id} open a finished download (from nemo.downloaded)
 //   nemo.desktop           toggle the desktop site for the current host
 //
 // Ops to the shell:
@@ -27,6 +28,7 @@
 //   nemo.tablist {tabs:[{id,title,url,selected,thumb}]}
 //   nemo.list {kind:"history"|"bookmarks", items:[{title,url}]}
 //   nemo.suggestions {text, items:[{title,url}]}
+//   nemo.downloaded {id, text}  a download finished: snackbar with "Open"
 
 (function () {
     "use strict";
@@ -243,8 +245,53 @@
         extension:   { pt: "Extensão", en: "Extension", es: "Extensión", ru: "Расширение", id: "Ekstensi", de: "Erweiterung" },
         installed:   { pt: " instalada", en: " installed", es: " instalada", ru: " установлено", id: " terpasang", de: " installiert" },
         installFail: { pt: "Falha ao instalar: ", en: "Install failed: ", es: "Error al instalar: ", ru: "Ошибка установки: ", id: "Gagal memasang: ", de: "Installation fehlgeschlagen: " },
+        downloading: { pt: "Baixando ", en: "Downloading ", es: "Descargando ", ru: "Загрузка: ", id: "Mengunduh ", de: "Wird heruntergeladen: " },
+        downloaded:  { pt: "Download concluído: ", en: "Download complete: ", es: "Descarga completada: ", ru: "Загружено: ", id: "Unduhan selesai: ", de: "Download abgeschlossen: " },
+        downloadFail:{ pt: "Falha no download: ", en: "Download failed: ", es: "Error en la descarga: ", ru: "Ошибка загрузки: ", id: "Unduhan gagal: ", de: "Download fehlgeschlagen: " },
     };
     const t = key => TOASTS[key][uiLang] || TOASTS[key].en;
+
+    // ---- downloads, Fenix style ---------------------------------------------
+    // Firefox's desktop downloads panel is off (browser.download.alwaysOpenPanel);
+    // instead the native bar shows a snackbar when a download starts and when it
+    // ends, with "Open" on the finished one.
+    const downloads = new Map();   // id -> Download
+    let downloadSeq = 0;
+    let watchingDownloads = false;
+    const watchDownloads = async () => {
+        if (watchingDownloads) return;
+        watchingDownloads = true;
+        try {
+            const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+            const list = await Downloads.getList(Downloads.ALL);
+            const done = new WeakSet();
+            const name = d => {
+                try { return PathUtils.filename(d.target.path); } catch (e) { return d.source.url; }
+            };
+            await list.addView({
+                onDownloadAdded(d) {
+                    // Old downloads replayed from the session are already finished.
+                    if (d.succeeded || d.stopped) { done.add(d); return; }
+                    send({ op: "nemo.toast", text: t("downloading") + name(d) });
+                },
+                onDownloadChanged(d) {
+                    if (done.has(d)) return;
+                    if (d.succeeded) {
+                        done.add(d);
+                        const id = String(++downloadSeq);
+                        downloads.set(id, d);
+                        send({ op: "nemo.downloaded", id, text: t("downloaded") + name(d) });
+                    } else if (d.error) {
+                        done.add(d);
+                        send({ op: "nemo.toast", text: t("downloadFail") + name(d) });
+                    }
+                },
+            });
+            log("watching downloads");
+        } catch (e) {
+            log("downloads: " + e);
+        }
+    };
 
     // ---- commands ---------------------------------------------------------
     const commands = {
@@ -252,11 +299,16 @@
             if (msg.uiLang) uiLang = String(msg.uiLang);
             native = true;
             applyNative(win);
+            watchDownloads();
             commands["nemo.theme"](msg, win);
             lastState = "";
             refreshBookmark();
             later();
             log("native UI is up");
+        },
+        "nemo.openDownload"(msg) {
+            const d = downloads.get(String(msg.id));
+            if (d) d.launch().catch(e => send({ op: "nemo.toast", text: t("downloadFail") + e }));
         },
         "nemo.theme"(msg) {
             // 0 dark, 1 light: pages that follow prefers-color-scheme follow the phone.

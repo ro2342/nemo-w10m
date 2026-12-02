@@ -159,6 +159,9 @@ struct FenixUi::Impl {
   Border dialogCard{nullptr};
   Border toast{nullptr};
   TextBlock toastText{nullptr};
+  Grid toastAction{nullptr};
+  TextBlock toastActionText{nullptr};
+  std::function<void()> toastActionFn;
   DispatcherTimer toastTimer{nullptr};
   std::wstring themeMode = L"system";
 
@@ -356,6 +359,10 @@ struct FenixUi::Impl {
       FillAddons(msg);
     } else if (op == L"nemo.addons.confirm") {
       ConfirmAddon(msg);
+    } else if (op == L"nemo.downloaded") {
+      const std::wstring id(msg.GetNamedString(L"id", L""));
+      ToastWithAction(std::wstring(msg.GetNamedString(L"text", L"")), Tr(L"Abrir"),
+                      [this, id]() { Op(L"nemo.openDownload", L"id", id); });
     } else if (op == L"nemo.toast") {
       Toast(std::wstring(msg.GetNamedString(L"text", L"")));
     } else if (op == L"nemo.suggestions") {
@@ -1209,10 +1216,36 @@ struct FenixUi::Impl {
     toastText = TextBlock();
     toastText.FontSize(15);
     toastText.TextWrapping(TextWrapping::Wrap);
-    toast.Child(toastText);
+    toastText.VerticalAlignment(VerticalAlignment::Center);
+    // Snackbar: message, and an optional action on the right (Fenix's "Open").
+    Grid toastGrid;
+    {
+      auto c0 = ColumnDefinition();
+      c0.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+      auto c1 = ColumnDefinition();
+      c1.Width(GridLengthHelper::Auto());
+      toastGrid.ColumnDefinitions().Append(c0);
+      toastGrid.ColumnDefinitions().Append(c1);
+    }
+    toastGrid.Children().Append(toastText);
+    toastActionText = TextBlock();
+    toastActionText.FontSize(15);
+    toastActionText.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+    toastActionText.VerticalAlignment(VerticalAlignment::Center);
+    toastActionText.Margin(ThicknessHelper::FromLengths(16, 0, 4, 0));
+    toastAction = Tap(toastActionText, [this]() {
+      toastTimer.Stop();
+      toast.Visibility(Visibility::Collapsed);
+      if (toastActionFn) toastActionFn();
+    }, -1, 40);
+    toastAction.Visibility(Visibility::Collapsed);
+    Grid::SetColumn(toastAction, 1);
+    toastGrid.Children().Append(toastAction);
+    toast.Child(toastGrid);
     Themed([this]() {
       toast.Background(Brush(dark ? Rgb(0xFBFBFE) : Rgb(0x2B2A33)));
       toastText.Foreground(Brush(dark ? Rgb(0x15141A) : Rgb(0xFBFBFE)));
+      toastActionText.Foreground(Brush(dark ? Rgb(0x592ACB) : Rgb(0xA77AFE)));
     });
     root.Children().Append(toast);
     toastTimer = DispatcherTimer();
@@ -1225,8 +1258,23 @@ struct FenixUi::Impl {
 
   void Toast(std::wstring const& text) {
     toastText.Text(hstring(text));
+    toastActionFn = nullptr;
+    toastAction.Visibility(Visibility::Collapsed);
+    toastTimer.Interval(std::chrono::milliseconds(3500));
     toast.Visibility(Visibility::Visible);
     toastTimer.Stop();
+    toastTimer.Start();
+  }
+
+  void ToastWithAction(std::wstring const& text, std::wstring const& action,
+                       std::function<void()> fn) {
+    Toast(text);
+    toastActionText.Text(hstring(action));
+    toastActionFn = std::move(fn);
+    toastAction.Visibility(Visibility::Visible);
+    // Longer than a plain toast: there is something to tap.
+    toastTimer.Stop();
+    toastTimer.Interval(std::chrono::milliseconds(8000));
     toastTimer.Start();
   }
 
