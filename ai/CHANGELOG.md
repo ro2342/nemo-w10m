@@ -1,5 +1,17 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — Interface em 6 idiomas
+
+**Pedido:** escolha do Rod: inglês + português, espanhol, russo, indonésio e alemão.
+
+**Feito:**
+- `app/GeckoW10m/client/NemoStrings.h` (novo): `Tr(L"texto pt")` busca numa tabela (chave = texto em pt-BR; colunas en, es, ru, id, de). O idioma vem do 1º de `GlobalizationPreferences::Languages()` e fica em cache; pt devolve a própria chave; idioma fora da lista cai no inglês; chave ausente devolve o pt.
+- `FenixUi.cpp`: 93 literais visíveis passaram por `Tr()` (script que só embrulha os textos que são chave da tabela). O hello agora manda `uiLang`.
+- `nemo/chrome/nemo-ui.js`: tabela `TOASTS` + `t(key)`, e `uiLang` vem do hello. 7 toasts traduzidos.
+- README (seção Languages) e CLAUDE.md atualizados.
+
+**Limite:** a ordem das palavras em "Adicionar X?" ficou como prefixo ("Hinzufügen: X?" em alemão).
+
 ## 2026-12-02 — README em inglês + idiomas
 
 **Pedido:** "precisamos saber quais idiomas o Nemo oferece? a readme deveria ser em inglês."

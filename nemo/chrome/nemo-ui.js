@@ -200,9 +200,24 @@
         }
     };
 
+    // Toast text in the interface language the shell picked (hello.uiLang).
+    let uiLang = "en";
+    const TOASTS = {
+        engineSet:   { pt: "Pesquisa padrão: ", en: "Default search: ", es: "Búsqueda predeterminada: ", ru: "Поиск по умолчанию: ", id: "Pencarian bawaan: ", de: "Standardsuche: " },
+        engineFail:  { pt: "Não deu pra trocar: ", en: "Couldn't change it: ", es: "No se pudo cambiar: ", ru: "Не удалось изменить: ", id: "Gagal mengubah: ", de: "Konnte nicht geändert werden: " },
+        dataCleared: { pt: "Dados apagados", en: "Data deleted", es: "Datos eliminados", ru: "Данные удалены", id: "Data dihapus", de: "Daten gelöscht" },
+        fetchFail:   { pt: "Não deu pra buscar a extensão: ", en: "Couldn't get the extension: ", es: "No se pudo obtener la extensión: ", ru: "Не удалось получить расширение: ", id: "Gagal mengambil ekstensi: ", de: "Erweiterung konnte nicht geladen werden: " },
+        installing:  { pt: "Instalando ", en: "Installing ", es: "Instalando ", ru: "Установка: ", id: "Memasang ", de: "Wird installiert: " },
+        extension:   { pt: "Extensão", en: "Extension", es: "Extensión", ru: "Расширение", id: "Ekstensi", de: "Erweiterung" },
+        installed:   { pt: " instalada", en: " installed", es: " instalada", ru: " установлено", id: " terpasang", de: " installiert" },
+        installFail: { pt: "Falha ao instalar: ", en: "Install failed: ", es: "Error al instalar: ", ru: "Ошибка установки: ", id: "Gagal memasang: ", de: "Installation fehlgeschlagen: " },
+    };
+    const t = key => TOASTS[key][uiLang] || TOASTS[key].en;
+
     // ---- commands ---------------------------------------------------------
     const commands = {
         "nemo.hello"(msg, win) {
+            if (msg.uiLang) uiLang = String(msg.uiLang);
             native = true;
             applyNative(win);
             commands["nemo.theme"](msg, win);
@@ -493,10 +508,10 @@
                         const engine = Services.search.getEngineByName(v);
                         if (!engine) throw new Error("mecanismo não encontrado: " + v);
                         await Services.search.setDefault(engine, Ci.nsISearchService.CHANGE_REASON_USER);
-                        send({ op: "nemo.toast", text: "Pesquisa padrão: " + engine.name });
+                        send({ op: "nemo.toast", text: t("engineSet") + engine.name });
                     })().catch(e => {
                         log("engine: " + e);
-                        send({ op: "nemo.toast", text: "Não deu pra trocar: " + e });
+                        send({ op: "nemo.toast", text: t("engineFail") + e });
                     }).then(sendSettings);
                     return;
                 case "tracking":
@@ -517,7 +532,7 @@
                     if (v && v.cache) flags |= cd.CLEAR_ALL_CACHES;
                     if (flags) {
                         Services.clearData.deleteData(flags, {
-                            onDataDeleted() { send({ op: "nemo.toast", text: "Dados apagados" }); },
+                            onDataDeleted() { send({ op: "nemo.toast", text: t("dataCleared") }); },
                         });
                     }
                     return;
@@ -542,18 +557,18 @@
                         permissions: file ? (file.permissions || []).concat(file.host_permissions || []) : [],
                     });
                 })
-                .catch(e => send({ op: "nemo.toast", text: "Não deu pra buscar a extensão: " + e }));
+                .catch(e => send({ op: "nemo.toast", text: t("fetchFail") + e }));
         },
         "nemo.addons.install"(msg, win) {
             if (!msg.url) return;
-            send({ op: "nemo.toast", text: "Instalando " + (msg.name || "extensão") + "..." });
+            send({ op: "nemo.toast", text: t("installing") + (msg.name || t("extension")) + "..." });
             addons().getInstallForURL(msg.url, { telemetryInfo: { source: "nemo" } })
                 .then(install => install.install())
                 .then(addon => {
-                    send({ op: "nemo.toast", text: (addon && addon.name ? addon.name : "Extensão") + " instalada" });
+                    send({ op: "nemo.toast", text: (addon && addon.name ? addon.name : t("extension")) + t("installed") });
                     sendAddons(win, "");
                 })
-                .catch(e => send({ op: "nemo.toast", text: "Falha ao instalar: " + e }));
+                .catch(e => send({ op: "nemo.toast", text: t("installFail") + e }));
         },
         "nemo.addons.toggle"(msg, win) {
             addonById(msg.id).then(a => a && (msg.enabled ? a.enable() : a.disable()))

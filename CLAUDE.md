@@ -35,7 +35,7 @@ grandes, e sem o peso da interface desktop do Firefox.
   Protocolo `nemo.*` documentado no topo de `nemo/chrome/nemo-ui.js`.
 - Ícones: `client/AcornIcons.h` (Acorn do Fenix, MPL-2.0). Pra adicionar ícone: baixar
   `mozac_ic_<nome>_24.xml` do repo mozilla-firefox/firefox e converter `pathData` (prefixo F0 se evenOdd).
-- Textos da interface em pt-BR.
+- Textos da interface: chave em pt-BR no código, traduzida por `Tr()` (`client/NemoStrings.h`: en, es, ru, id, de; idioma = 1º do celular, fallback inglês). Toasts do chrome: tabela `TOASTS` em `nemo-ui.js` (`uiLang` vem no hello). Texto novo = linha nova nas duas tabelas.
 - Telas nativas: barra, editor de endereço, menu ⋮, abas, favoritos/histórico, home, Configurações,
   Extensões (AMO API v5), diálogo/toast. Prefs do Nemo em `nemo/prefs/*.js` (concatenadas em `0-nemo.js`).
 - `browser.xhtml` NÃO pode ser removido: abas e WebExtensions dependem dele. Ele fica escondido

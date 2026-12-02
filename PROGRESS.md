@@ -30,6 +30,7 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
 ## Entregas (índice)
 
+- 2026-12-02 — Interface em 6 idiomas (en, pt, es, ru, id, de) pelo idioma do celular, fallback inglês; `client/NemoStrings.h` + toasts no `nemo-ui.js`. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — README em inglês + seção de idiomas (interface do Nemo só pt-BR; páginas internas via langpack; sites via Accept-Language). Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — README reescrito pro Nemo (download, recursos, arquitetura, build CI) + pesquisa MetroStore (curadoria manual do janex-sagu, sem envio aberto). Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — Logo refeito: recorte apagava a sombra vermelha do anel e achatava o círculo embaixo; agora redondo inteiro. Detalhe: `ai/CHANGELOG.md`.

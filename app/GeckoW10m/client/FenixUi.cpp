@@ -22,6 +22,7 @@
 
 #include "client/AcornIcons.h"
 #include "client/DrmBridge.h"
+#include "client/NemoStrings.h"
 #include "client/EngineView.h"
 #include "client/Log.h"
 
@@ -306,6 +307,7 @@ struct FenixUi::Impl {
     o.Insert(L"op", JsonValue::CreateStringValue(L"nemo.hello"));
     o.Insert(L"dark", JsonValue::CreateBooleanValue(dark));
     o.Insert(L"langs", PhoneLanguages());
+    o.Insert(L"uiLang", JsonValue::CreateStringValue(LangCode()));
     if (Send(o)) {
       Log::Write(L"nemo: hello sent to chrome");
     }
@@ -398,7 +400,7 @@ struct FenixUi::Impl {
     pillLock.Margin(ThicknessHelper::FromLengths(10, 0, 0, 0));
     pillLock.Visibility(Visibility::Collapsed);
     inner.Children().Append(pillLock);
-    pillText = Label(L"Pesquisar ou digitar endereço", 16, true);
+    pillText = Label(Tr(L"Pesquisar ou digitar endereço"), 16, true);
     pillText.Margin(ThicknessHelper::FromLengths(10, 0, 12, 0));
     Grid::SetColumn(pillText, 1);
     inner.Children().Append(pillText);
@@ -473,7 +475,7 @@ struct FenixUi::Impl {
 
   void ShowState() {
     if (IsHomeUrl()) {
-      pillText.Text(L"Pesquisar ou digitar endereço");
+      pillText.Text(Tr(L"Pesquisar ou digitar endereço"));
       pillText.Foreground(Brush(pal->text2));
       pillLock.Visibility(Visibility::Collapsed);
     } else {
@@ -493,7 +495,7 @@ struct FenixUi::Impl {
       menuStar.Fill(Brush(bookmarked ? pal->accent : pal->text));
       menuReload.Data(PathData(loading ? acorn::k_cross
                                        : acorn::k_arrow_clockwise));
-      desktopState.Text(desktop ? L"Ativado" : L"Desativado");
+      desktopState.Text(desktop ? Tr(L"Ativado") : Tr(L"Desativado"));
     }
     if (homeLayer) UpdateHome();
   }
@@ -551,7 +553,7 @@ struct FenixUi::Impl {
     editBox.BorderThickness(ThicknessHelper::FromUniformLength(0));
     editBox.VerticalAlignment(VerticalAlignment::Center);
     editBox.Padding(ThicknessHelper::FromLengths(12, 6, 4, 6));
-    editBox.PlaceholderText(L"Pesquisar ou digitar endereço");
+    editBox.PlaceholderText(Tr(L"Pesquisar ou digitar endereço"));
     editBox.IsSpellCheckEnabled(false);
     editBox.IsTextPredictionEnabled(false);
     {
@@ -770,17 +772,17 @@ struct FenixUi::Impl {
       }
       list.Children().Append(Tap(row, std::move(onTap), -1, 48));
     };
-    item(acorn::k_plus, L"Nova aba", [this]() { MenuDo(L"nemo.newtab"); });
-    item(acorn::k_bookmark, L"Favoritos", [this]() { OpenList(L"bookmarks"); });
-    item(acorn::k_history, L"Histórico", [this]() { OpenList(L"history"); });
-    item(acorn::k_download, L"Downloads",
+    item(acorn::k_plus, Tr(L"Nova aba"), [this]() { MenuDo(L"nemo.newtab"); });
+    item(acorn::k_bookmark, Tr(L"Favoritos"), [this]() { OpenList(L"bookmarks"); });
+    item(acorn::k_history, Tr(L"Histórico"), [this]() { OpenList(L"history"); });
+    item(acorn::k_download, Tr(L"Downloads"),
          [this]() { MenuOpen(L"about:downloads"); });
-    item(acorn::k_extension, L"Extensões", [this]() { OpenAddons(); });
-    item(acorn::k_find_in_page, L"Localizar na página",
+    item(acorn::k_extension, Tr(L"Extensões"), [this]() { OpenAddons(); });
+    item(acorn::k_find_in_page, Tr(L"Localizar na página"),
          [this]() { MenuDo(L"nemo.find"); });
-    item(acorn::k_device_desktop, L"Site para computador",
+    item(acorn::k_device_desktop, Tr(L"Site para computador"),
          [this]() { MenuDo(L"nemo.desktop"); }, &desktopState);
-    item(acorn::k_settings, L"Configurações", [this]() { OpenSettings(); });
+    item(acorn::k_settings, Tr(L"Configurações"), [this]() { OpenSettings(); });
 
     sheet.Child(list);
     menuLayer.Children().Append(sheet);
@@ -867,7 +869,7 @@ struct FenixUi::Impl {
 
   void OpenTabs() {
     CloseAll();
-    tabsTitle.Text(hstring(L"Abas abertas (" + std::to_wstring(tabCount) + L")"));
+    tabsTitle.Text(hstring(Tr(L"Abas abertas (") + std::to_wstring(tabCount) + L")"));
     tabsGrid.Children().Clear();
     tabsLayer.Visibility(Visibility::Visible);
     Op(L"nemo.tabs");
@@ -938,7 +940,7 @@ struct FenixUi::Impl {
     if (tabsLayer.Visibility() != Visibility::Visible) return;
     tabsGrid.Children().Clear();
     tabCount = static_cast<int>(tabs.Size());
-    tabsTitle.Text(hstring(L"Abas abertas (" + std::to_wstring(tabCount) + L")"));
+    tabsTitle.Text(hstring(Tr(L"Abas abertas (") + std::to_wstring(tabCount) + L")"));
     Grid row{nullptr};
     int col = 0;
     for (auto const& v : tabs) {
@@ -978,9 +980,9 @@ struct FenixUi::Impl {
 
   void OpenList(std::wstring_view kind) {
     CloseAll();
-    listTitle.Text(kind == L"history" ? L"Histórico" : L"Favoritos");
+    listTitle.Text(kind == L"history" ? Tr(L"Histórico") : Tr(L"Favoritos"));
     listItems.Children().Clear();
-    listItems.Children().Append(Label(L"   Carregando...", 14, true));
+    listItems.Children().Append(Label(Tr(L"   Carregando..."), 14, true));
     listLayer.Visibility(Visibility::Visible);
     Op(kind == L"history" ? L"nemo.history" : L"nemo.bookmarks");
   }
@@ -989,7 +991,7 @@ struct FenixUi::Impl {
     if (listLayer.Visibility() != Visibility::Visible) return;
     listItems.Children().Clear();
     if (items.Size() == 0) {
-      auto empty = Label(L"Nada por aqui ainda.", 16, true);
+      auto empty = Label(Tr(L"Nada por aqui ainda."), 16, true);
       empty.Margin(ThicknessHelper::FromLengths(16, 16, 16, 16));
       listItems.Children().Append(empty);
       return;
@@ -1104,7 +1106,7 @@ struct FenixUi::Impl {
     }
     body.Children().Append(homeTop);
 
-    homeRecentTitle = Label(L"Visitados recentemente", 16);
+    homeRecentTitle = Label(Tr(L"Visitados recentemente"), 16);
     homeRecentTitle.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
     homeRecentTitle.Margin(ThicknessHelper::FromLengths(4, 24, 0, 8));
     homeRecentTitle.Visibility(Visibility::Collapsed);
@@ -1351,7 +1353,7 @@ struct FenixUi::Impl {
   void OpenSettings() {
     CloseAll();
     settingsPage = L"main";
-    settingsTitle.Text(L"Configurações");
+    settingsTitle.Text(Tr(L"Configurações"));
     settingsBody.Children().Clear();
     settingsLayer.Visibility(Visibility::Visible);
     Op(L"nemo.settings");
@@ -1375,9 +1377,9 @@ struct FenixUi::Impl {
   }
 
   std::wstring ThemeLabel() const {
-    if (themeMode == L"light") return L"Claro";
-    if (themeMode == L"dark") return L"Escuro";
-    return L"Seguir o celular";
+    if (themeMode == L"light") return Tr(L"Claro");
+    if (themeMode == L"dark") return Tr(L"Escuro");
+    return Tr(L"Seguir o celular");
   }
 
   void Choices(std::wstring const& heading,
@@ -1417,13 +1419,13 @@ struct FenixUi::Impl {
         std::wstring n(v.GetString());
         opts.push_back({n, n});
       }
-      Choices(L"Mecanismo de pesquisa", opts, engine, [this](std::wstring const& v) {
+      Choices(Tr(L"Mecanismo de pesquisa"), opts, engine, [this](std::wstring const& v) {
         SetPref(L"engine", JsonValue::CreateStringValue(hstring(v)));
       });
       return;
     }
     if (settingsPage == L"theme") {
-      Choices(L"Tema", {{L"system", L"Seguir o celular"}, {L"light", L"Claro"}, {L"dark", L"Escuro"}},
+      Choices(Tr(L"Tema"), {{L"system", Tr(L"Seguir o celular")}, {L"light", Tr(L"Claro")}, {L"dark", Tr(L"Escuro")}},
               themeMode, [this](std::wstring const& v) {
                 themeMode = v;
                 winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values().Insert(
@@ -1439,21 +1441,21 @@ struct FenixUi::Impl {
       for (int p : {80, 90, 100, 110, 125, 150, 175, 200}) {
         opts.push_back({std::to_wstring(p), std::to_wstring(p) + L"%"});
       }
-      Choices(L"Tamanho do texto", opts, std::to_wstring(font), [this](std::wstring const& v) {
+      Choices(Tr(L"Tamanho do texto"), opts, std::to_wstring(font), [this](std::wstring const& v) {
         SetPref(L"fontScale", JsonValue::CreateNumberValue(_wtoi(v.c_str())));
       });
       return;
     }
     if (settingsPage == L"tracking") {
-      Choices(L"Proteção contra rastreamento",
-              {{L"standard", L"Padrão"}, {L"strict", L"Rigorosa"}}, tracking,
+      Choices(Tr(L"Proteção contra rastreamento"),
+              {{L"standard", Tr(L"Padrão")}, {L"strict", Tr(L"Rigorosa")}}, tracking,
               [this](std::wstring const& v) {
                 SetPref(L"tracking", JsonValue::CreateStringValue(hstring(v)));
               });
       return;
     }
     if (settingsPage == L"clear") {
-      settingsTitle.Text(L"Apagar dados de navegação");
+      settingsTitle.Text(Tr(L"Apagar dados de navegação"));
       settingsBody.Children().Clear();
       auto toggle = [this](std::wstring const& label, bool& flag) {
         bool* f = &flag;
@@ -1462,15 +1464,15 @@ struct FenixUi::Impl {
           ShowSettings();
         }, Switch(flag)));
       };
-      toggle(L"Histórico de navegação e downloads", clearHistory);
-      toggle(L"Cookies e dados de sites", clearCookies);
-      toggle(L"Imagens e arquivos em cache", clearCache);
+      toggle(Tr(L"Histórico de navegação e downloads"), clearHistory);
+      toggle(Tr(L"Cookies e dados de sites"), clearCookies);
+      toggle(Tr(L"Imagens e arquivos em cache"), clearCache);
       Border btn;
       btn.Height(44);
       btn.Margin(ThicknessHelper::FromLengths(16, 16, 16, 0));
       btn.CornerRadius(CornerRadiusHelper::FromUniformRadius(8));
       btn.Background(Brush(pal->accent));
-      auto bl = Label(L"Apagar dados", 16);
+      auto bl = Label(Tr(L"Apagar dados"), 16);
       bl.Foreground(Brush(pal->onAccent));
       bl.HorizontalAlignment(HorizontalAlignment::Center);
       btn.Child(bl);
@@ -1486,45 +1488,45 @@ struct FenixUi::Impl {
       return;
     }
 
-    settingsTitle.Text(L"Configurações");
+    settingsTitle.Text(Tr(L"Configurações"));
     auto& b = settingsBody;
     b.Children().Clear();
-    b.Children().Append(Section(L"Geral"));
-    b.Children().Append(SettingRow(L"Mecanismo de pesquisa", engine,
+    b.Children().Append(Section(Tr(L"Geral")));
+    b.Children().Append(SettingRow(Tr(L"Mecanismo de pesquisa"), engine,
                                    [this]() { settingsPage = L"engine"; ShowSettings(); }, nullptr,
                                    acorn::k_search));
-    b.Children().Append(SettingRow(L"Tema", ThemeLabel(),
+    b.Children().Append(SettingRow(Tr(L"Tema"), ThemeLabel(),
                                    [this]() { settingsPage = L"theme"; ShowSettings(); }, nullptr,
                                    acorn::k_globe));
-    b.Children().Append(SettingRow(L"Tamanho do texto", std::to_wstring(font) + L"%",
+    b.Children().Append(SettingRow(Tr(L"Tamanho do texto"), std::to_wstring(font) + L"%",
                                    [this]() { settingsPage = L"font"; ShowSettings(); }, nullptr,
                                    acorn::k_find_in_page));
-    b.Children().Append(Section(L"Privacidade e segurança"));
-    b.Children().Append(SettingRow(L"Proteção contra rastreamento",
-                                   tracking == L"strict" ? L"Rigorosa" : L"Padrão",
+    b.Children().Append(Section(Tr(L"Privacidade e segurança")));
+    b.Children().Append(SettingRow(Tr(L"Proteção contra rastreamento"),
+                                   tracking == L"strict" ? Tr(L"Rigorosa") : Tr(L"Padrão"),
                                    [this]() { settingsPage = L"tracking"; ShowSettings(); }, nullptr,
                                    acorn::k_lock));
-    b.Children().Append(SettingRow(L"Sempre usar navegação privada",
-                                   L"Vale depois de reabrir o app",
+    b.Children().Append(SettingRow(Tr(L"Sempre usar navegação privada"),
+                                   Tr(L"Vale depois de reabrir o app"),
                                    [this, alwaysPrivate]() {
                                      SetPref(L"alwaysPrivate", JsonValue::CreateBooleanValue(!alwaysPrivate));
                                    },
                                    Switch(alwaysPrivate), acorn::k_private_mode));
-    b.Children().Append(SettingRow(L"Apagar dados de navegação", L"",
+    b.Children().Append(SettingRow(Tr(L"Apagar dados de navegação"), L"",
                                    [this]() { settingsPage = L"clear"; ShowSettings(); }, nullptr,
                                    acorn::k_cross));
-    b.Children().Append(Section(L"Avançado"));
-    b.Children().Append(SettingRow(L"Extensões", L"", [this]() { OpenAddons(); }, nullptr,
+    b.Children().Append(Section(Tr(L"Avançado")));
+    b.Children().Append(SettingRow(Tr(L"Extensões"), L"", [this]() { OpenAddons(); }, nullptr,
                                    acorn::k_extension));
-    b.Children().Append(SettingRow(L"Configurações completas do motor", L"about:preferences",
+    b.Children().Append(SettingRow(Tr(L"Configurações completas do motor"), L"about:preferences",
                                    [this]() {
                                      settingsLayer.Visibility(Visibility::Collapsed);
                                      Op(L"nemo.open", L"url", L"about:preferences");
                                    }, nullptr, acorn::k_settings));
-    b.Children().Append(Section(L"Sobre"));
+    b.Children().Append(Section(Tr(L"Sobre")));
     b.Children().Append(SettingRow(
         L"Nemo " + std::wstring(s.GetNamedString(L"version", L"")),
-        L"Motor Gecko " + std::wstring(s.GetNamedString(L"engineVersion", L"")) + L" · idioma " +
+        Tr(L"Motor Gecko ") + std::wstring(s.GetNamedString(L"engineVersion", L"")) + Tr(L" · idioma ") +
             std::wstring(s.GetNamedString(L"appLocale", L"")),
         nullptr, nullptr, acorn::k_globe));
   }
@@ -1545,7 +1547,7 @@ struct FenixUi::Impl {
     TextBlock title{nullptr};
     addonsLayer.Children().Append(
         Header(title, [this]() { addonsLayer.Visibility(Visibility::Collapsed); }));
-    title.Text(L"Extensões");
+    title.Text(Tr(L"Extensões"));
 
     Border field;
     field.Height(40);
@@ -1557,7 +1559,7 @@ struct FenixUi::Impl {
     addonsSearch.BorderThickness(ThicknessHelper::FromUniformLength(0));
     addonsSearch.VerticalAlignment(VerticalAlignment::Center);
     addonsSearch.Padding(ThicknessHelper::FromLengths(12, 6, 12, 6));
-    addonsSearch.PlaceholderText(L"Procurar extensões");
+    addonsSearch.PlaceholderText(Tr(L"Procurar extensões"));
     StyleField(addonsSearch);
     addonsSearch.GotFocus([](IInspectable const&, RoutedEventArgs const&) {
       EngineView::SetNativeFieldFocused(true);
@@ -1585,7 +1587,7 @@ struct FenixUi::Impl {
 
   void LoadAddons(std::wstring const& q) {
     addonsBody.Children().Clear();
-    auto wait = Label(L"Carregando...", 15, true);
+    auto wait = Label(Tr(L"Carregando..."), 15, true);
     wait.Margin(ThicknessHelper::FromLengths(16, 16, 16, 16));
     addonsBody.Children().Append(wait);
     Op(L"nemo.addons", L"q", q);
@@ -1600,23 +1602,23 @@ struct FenixUi::Impl {
 
   static std::wstring PermissionText(std::wstring const& p) {
     if (p == L"<all_urls>" || p == L"*://*/*" || p == L"http://*/*" || p == L"https://*/*")
-      return L"Acessar seus dados em todos os sites";
-    if (p == L"tabs") return L"Acessar as abas do navegador";
-    if (p == L"history") return L"Acessar o histórico de navegação";
-    if (p == L"bookmarks") return L"Ler e alterar favoritos";
-    if (p == L"downloads") return L"Baixar arquivos e ler o histórico de downloads";
-    if (p == L"clipboardWrite") return L"Colocar dados na área de transferência";
-    if (p == L"clipboardRead") return L"Ler dados da área de transferência";
-    if (p == L"notifications") return L"Mostrar notificações";
-    if (p == L"privacy") return L"Ler e alterar configurações de privacidade";
-    if (p == L"webNavigation") return L"Acessar a atividade do navegador ao navegar";
-    if (p == L"geolocation") return L"Acessar sua localização";
+      return Tr(L"Acessar seus dados em todos os sites");
+    if (p == L"tabs") return Tr(L"Acessar as abas do navegador");
+    if (p == L"history") return Tr(L"Acessar o histórico de navegação");
+    if (p == L"bookmarks") return Tr(L"Ler e alterar favoritos");
+    if (p == L"downloads") return Tr(L"Baixar arquivos e ler o histórico de downloads");
+    if (p == L"clipboardWrite") return Tr(L"Colocar dados na área de transferência");
+    if (p == L"clipboardRead") return Tr(L"Ler dados da área de transferência");
+    if (p == L"notifications") return Tr(L"Mostrar notificações");
+    if (p == L"privacy") return Tr(L"Ler e alterar configurações de privacidade");
+    if (p == L"webNavigation") return Tr(L"Acessar a atividade do navegador ao navegar");
+    if (p == L"geolocation") return Tr(L"Acessar sua localização");
     if (p == L"storage" || p == L"alarms" || p == L"contextMenus" || p == L"menus" ||
         p == L"webRequest" || p == L"webRequestBlocking" || p == L"activeTab" ||
         p == L"scripting" || p == L"unlimitedStorage" || p == L"cookies" ||
         p == L"declarativeNetRequest" || p == L"dns")
       return L"";
-    if (p.find(L"://") != std::wstring::npos) return L"Acessar seus dados em " + HostOf(p);
+    if (p.find(L"://") != std::wstring::npos) return Tr(L"Acessar seus dados em ") + HostOf(p);
     return p;
   }
 
@@ -1627,7 +1629,7 @@ struct FenixUi::Impl {
     auto found = msg.GetNamedArray(L"found", JsonArray());
     const bool searching = !std::wstring(msg.GetNamedString(L"q", L"")).empty();
     if (installed.Size()) {
-      addonsBody.Children().Append(Section(L"Instaladas"));
+      addonsBody.Children().Append(Section(Tr(L"Instaladas")));
       for (auto const& v : installed) {
         auto a = v.GetObject();
         const std::wstring id(a.GetNamedString(L"id", L""));
@@ -1649,7 +1651,7 @@ struct FenixUi::Impl {
         StackPanel texts;
         texts.VerticalAlignment(VerticalAlignment::Center);
         texts.Children().Append(Label(name, 16));
-        texts.Children().Append(Label(enabled ? L"Ativada" : L"Desativada", 13, true));
+        texts.Children().Append(Label(enabled ? Tr(L"Ativada") : Tr(L"Desativada"), 13, true));
         Grid::SetColumn(texts, 1);
         row.Children().Append(texts);
         auto sw = Tap(Switch(enabled), [this, id, enabled]() {
@@ -1663,25 +1665,25 @@ struct FenixUi::Impl {
         row.Children().Append(sw);
         addonsBody.Children().Append(Tap(row, [this, id, name, action, options]() {
           std::vector<std::pair<std::wstring, std::function<void()>>> buttons;
-          buttons.push_back({L"Remover", [this, id]() { Op(L"nemo.addons.remove", L"id", id); }});
-          if (options) buttons.push_back({L"Opções", [this, id]() {
+          buttons.push_back({Tr(L"Remover"), [this, id]() { Op(L"nemo.addons.remove", L"id", id); }});
+          if (options) buttons.push_back({Tr(L"Opções"), [this, id]() {
             addonsLayer.Visibility(Visibility::Collapsed);
             Op(L"nemo.addons.options", L"id", id);
           }});
-          if (action) buttons.push_back({L"Abrir", [this, id]() {
+          if (action) buttons.push_back({Tr(L"Abrir"), [this, id]() {
             addonsLayer.Visibility(Visibility::Collapsed);
             Op(L"nemo.addons.action", L"id", id);
           }});
-          OpenDialog(name, {Para(L"O que fazer com esta extensão?")}, buttons);
+          OpenDialog(name, {Para(Tr(L"O que fazer com esta extensão?"))}, buttons);
         }, -1, 64));
       }
     }
-    addonsBody.Children().Append(Section(searching ? L"Resultados" : L"Recomendadas"));
+    addonsBody.Children().Append(Section(searching ? Tr(L"Resultados") : Tr(L"Recomendadas")));
     const std::wstring error(msg.GetNamedString(L"error", L""));
     if (!error.empty()) {
-      addonsBody.Children().Append(Para(L"Não deu pra falar com o site de extensões: " + error, true));
+      addonsBody.Children().Append(Para(Tr(L"Não deu pra falar com o site de extensões: ") + error, true));
     } else if (found.Size() == 0) {
-      addonsBody.Children().Append(Para(L"Nada encontrado. Tente outro nome.", true));
+      addonsBody.Children().Append(Para(Tr(L"Nada encontrado. Tente outro nome."), true));
     }
     for (auto const& v : found) {
       auto a = v.GetObject();
@@ -1706,21 +1708,21 @@ struct FenixUi::Impl {
       texts.Children().Append(Label(name, 16));
       auto sum = Label(summary, 13, true);
       texts.Children().Append(sum);
-      std::wstring meta = users >= 1000 ? std::to_wstring(users / 1000) + L" mil usuários"
-                                        : std::to_wstring(users) + L" usuários";
+      std::wstring meta = users >= 1000 ? std::to_wstring(users / 1000) + Tr(L" mil usuários")
+                                        : std::to_wstring(users) + Tr(L" usuários");
       texts.Children().Append(Label(meta, 12, true));
       Grid::SetColumn(texts, 1);
       row.Children().Append(texts);
       UIElement trailing{nullptr};
       if (have) {
-        auto done = Label(L"Instalada", 13, true);
+        auto done = Label(Tr(L"Instalada"), 13, true);
         done.Margin(ThicknessHelper::FromLengths(8, 0, 16, 0));
         trailing = done;
       } else {
         auto plus = Icon(acorn::k_plus);
         plus.Fill(Brush(pal->accent));
         trailing = Tap(plus, [this, guid]() {
-          Toast(L"Buscando detalhes...");
+          Toast(Tr(L"Buscando detalhes..."));
           Op(L"nemo.addons.prepare", L"guid", guid);
         }, 56, 56);
       }
@@ -1728,7 +1730,7 @@ struct FenixUi::Impl {
       row.Children().Append(trailing);
       addonsBody.Children().Append(Tap(row, [this, guid, have]() {
         if (!have) {
-          Toast(L"Buscando detalhes...");
+          Toast(Tr(L"Buscando detalhes..."));
           Op(L"nemo.addons.prepare", L"guid", guid);
         }
       }, -1, 76));
@@ -1739,7 +1741,7 @@ struct FenixUi::Impl {
     const std::wstring name(msg.GetNamedString(L"name", L""));
     const std::wstring xpi(msg.GetNamedString(L"url", L""));
     if (xpi.empty()) {
-      Toast(L"Essa extensão não tem versão compatível.");
+      Toast(Tr(L"Essa extensão não tem versão compatível."));
       return;
     }
     std::vector<UIElement> body;
@@ -1753,14 +1755,14 @@ struct FenixUi::Impl {
       seen.push_back(t);
     }
     if (seen.empty()) {
-      body.push_back(Para(L"Ela não pede permissões especiais."));
+      body.push_back(Para(Tr(L"Ela não pede permissões especiais.")));
     } else {
-      body.push_back(Para(L"Ela vai poder:", false));
+      body.push_back(Para(Tr(L"Ela vai poder:"), false));
       for (auto const& t : seen) body.push_back(Para(L"• " + t));
     }
-    OpenDialog(L"Adicionar " + name + L"?", body,
-               {{L"Cancelar", nullptr},
-                {L"Adicionar", [this, xpi, name]() {
+    OpenDialog(Tr(L"Adicionar ") + name + L"?", body,
+               {{Tr(L"Cancelar"), nullptr},
+                {Tr(L"Adicionar"), [this, xpi, name]() {
                    JsonObject o;
                    o.Insert(L"op", JsonValue::CreateStringValue(L"nemo.addons.install"));
                    o.Insert(L"url", JsonValue::CreateStringValue(hstring(xpi)));

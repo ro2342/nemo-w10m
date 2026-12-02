@@ -46,9 +46,12 @@ The page links the certificate (`Nemo.cer`) and the package (`Nemo_ARM.appx`). E
 
 | Part | Languages |
 |---|---|
-| **Nemo's own interface** (toolbar, menu, tabs, settings, extensions screens) | **Brazilian Portuguese only**, for now. |
+| **Nemo's own interface** (toolbar, menu, tabs, settings, extensions screens) | **English, Portuguese, Spanish, Russian, Indonesian and German**, picked from the phone's first language. Any other language falls back to English. |
 | **Firefox's internal pages and dialogs** (about: pages, downloads, prompts) | Follows the phone's first language. Nemo installs the matching Firefox language pack from addons.mozilla.org on first run. |
 | **Websites** | Receive the phone's language list (`Accept-Language`). |
+
+To add a language: one more column in `app/GeckoW10m/client/NemoStrings.h` and in the `TOASTS` table of
+`nemo/chrome/nemo-ui.js`.
 
 ## How it works
 
