@@ -17,7 +17,7 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 1. **Rod:** instalar a release nova e testar: página inicial, Configurações, Extensões (instalar uma,
    ex.: uBlock Origin, e tocar em "Abrir"), idioma (menus do Firefox em pt-BR depois de reabrir).
 2. Ver onde o pop-up de extensão abre (âncora na nav-bar de 1px) — pode precisar de ajuste.
-3. **MetroStore:** se o Rod aprovar, abrir issue em `janex-sagu/MetroStore` pedindo inclusão do Nemo (rascunho no CHANGELOG 2026-12-02).
+3. **MetroStore:** kit pronto em `docs/metrostore/` (`ISSUE.md` = texto da issue). Falta: Rod confirmar que a .23 instala e a busca funciona, e aprovar abrir a issue em `janex-sagu/MetroStore`.
 4. Pendentes conscientes: abas privadas separadas (Firefox desktop só tem privado por janela; hoje há
    "Sempre usar navegação privada"), barra que some ao rolar (cada esconder = resize do Gecko, caro no Lumia).
 
@@ -30,6 +30,7 @@ Compilar o Gecko de verdade só se precisar mexer em C++ do motor.
 
 ## Entregas (índice)
 
+- 2026-12-02 — Prints no README + seção "Access is denied"; kit MetroStore pronto em `docs/metrostore/` (listing, ícones, texto da issue). Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — Fix real do mecanismo de pesquisa: `Ci.nsISearchService` não existe no Firefox 155 (usa `Services.search.CHANGE_REASON`); busca da barra usa o mecanismo escolhido direto. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — Interface em 6 idiomas (en, pt, es, ru, id, de) pelo idioma do celular, fallback inglês; `client/NemoStrings.h` + toasts no `nemo-ui.js`. Detalhe: `ai/CHANGELOG.md`.
 - 2026-12-02 — README em inglês + seção de idiomas (interface do Nemo só pt-BR; páginas internas via langpack; sites via Accept-Language). Detalhe: `ai/CHANGELOG.md`.

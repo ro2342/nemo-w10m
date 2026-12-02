@@ -1,5 +1,15 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — Prints, erro de instalação e kit MetroStore
+
+**Pedido:** colocar 2 prints (store.taylorswift.com e Instagram no 950 XL) no README, deixar tudo pronto pra MetroStore e corrigir o "Access is denied" ao instalar a v155.0.1.23.
+
+**Erro de instalação:** comparei os appx da .22 e da .23. Os mesmos arquivos estão nos dois; mudaram só Gecko.exe, 0-nemo.js, nemo-ui.js, os shims (timestamp), o manifest (versão) e a assinatura. A versão anterior instalava, e o tile do erro já mostra o fundo transparente. Então o problema não está no pacote. Hipóteses: (1) o Nemo estava aberto ou suspenso e o Windows não conseguiu trocar os arquivos; (2) o appx foi aberto de dentro do Nemo (lista de downloads, Downloads/Nemo via DownloadsFolder), e o próprio app que vai ser atualizado segura o arquivo. Ainda não confirmado com o Rod. Contorno documentado no README: fechar o Nemo, abrir o appx pelo app Arquivos e, se precisar, reiniciar.
+
+**README:** `docs/screenshots/store.jpg` e `instagram.jpg` (720x1280) lado a lado no topo, mais a seção "Access is denied when updating".
+
+**MetroStore:** `docs/metrostore/README.md` (tabela do listing, descrições curta e longa, checklist), `ISSUE.md` (texto da issue em inglês com links fixos do latest, ícone e prints via raw.githubusercontent) e `icon-300.png`/`icon-150.png` transparentes. Min OS do manifest: 10.0.10586 (1511). A issue não foi aberta: espera o OK do Rod.
+
 ## 2026-12-02 — Mecanismo de pesquisa (fix real)
 
 **Pedido:** "o mecanismo de pesquisa ainda não funciona" (v155.0.1.22).
