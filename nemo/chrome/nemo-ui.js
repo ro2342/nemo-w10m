@@ -234,15 +234,28 @@
         "nemo.go"(msg, win) {
             const text = (msg.text || "").trim();
             if (!text) return;
-            try {
-                win.gBrowser.fixupAndLoadURIString(text, { triggeringPrincipal: system() });
-            } catch (e) {
-                log("fixupAndLoadURIString failed (" + e + "), using uriFixup");
-                const info = Services.uriFixup.getFixupURIInfo(text,
-                    Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP);
-                win.openTrustedLinkIn(info.preferredURI.spec, "current");
-            }
-            win.gBrowser.selectedBrowser.focus();
+            const load = () => {
+                try {
+                    win.gBrowser.fixupAndLoadURIString(text, { triggeringPrincipal: system() });
+                } catch (e) {
+                    log("fixupAndLoadURIString failed (" + e + "), using uriFixup");
+                    const info = Services.uriFixup.getFixupURIInfo(text,
+                        Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP);
+                    win.openTrustedLinkIn(info.preferredURI.spec, "current");
+                }
+                win.gBrowser.selectedBrowser.focus();
+            };
+            // Words, not an address: search with the engine picked in Settings.
+            const looksLikeAddress = !/\s/.test(text) &&
+                (/^[a-z][\w+.-]*:/i.test(text) || /^[^/?#]+\.[^/?#.]{2,}([/?#:]|$)/.test(text) ||
+                 /^localhost([/:]|$)/i.test(text) || /^\d{1,3}(\.\d{1,3}){3}([/?#:]|$)/.test(text));
+            if (looksLikeAddress) { load(); return; }
+            Services.search.getDefault().then(engine => {
+                const sub = engine && engine.getSubmission(text);
+                if (!sub) { load(); return; }
+                win.openTrustedLinkIn(sub.uri.spec, "current");
+                win.gBrowser.selectedBrowser.focus();
+            }).catch(e => { log("search: " + e); load(); });
         },
         "nemo.back"(msg, win) { if (win.gBrowser.canGoBack) win.gBrowser.goBack(); },
         "nemo.forward"(msg, win) { if (win.gBrowser.canGoForward) win.gBrowser.goForward(); },
@@ -501,13 +514,19 @@
             const v = msg.value;
             switch (msg.key) {
                 case "engine":
-                    // getEngineByName is synchronous in this Firefox; calling
-                    // .then on it threw, so v155.0.1.15 never changed the engine.
+                    // Firefox 155 has no Ci.nsISearchService any more: the change
+                    // reasons live on the service (Services.search.CHANGE_REASON).
+                    // Reading Ci.nsISearchService.CHANGE_REASON_USER threw, so
+                    // v155.0.1.16-22 never changed the engine.
                     (async () => {
                         await Services.search.init();
-                        const engine = Services.search.getEngineByName(v);
-                        if (!engine) throw new Error("mecanismo não encontrado: " + v);
-                        await Services.search.setDefault(engine, Ci.nsISearchService.CHANGE_REASON_USER);
+                        const engine = Services.search.getEngineByName(v) ||
+                            (await Services.search.getVisibleEngines()).find(e => e.name === v);
+                        if (!engine) throw new Error(v + "?");
+                        const reason = (Services.search.CHANGE_REASON && Services.search.CHANGE_REASON.USER) || "user";
+                        await Services.search.setDefault(engine, reason);
+                        const now = await Services.search.getDefault();
+                        if (!now || now.name !== engine.name) throw new Error((now && now.name) || "?");
                         send({ op: "nemo.toast", text: t("engineSet") + engine.name });
                     })().catch(e => {
                         log("engine: " + e);

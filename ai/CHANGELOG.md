@@ -1,5 +1,18 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — Mecanismo de pesquisa (fix real)
+
+**Pedido:** "o mecanismo de pesquisa ainda não funciona" (v155.0.1.22).
+
+**Causa:** o fix de 2026-12-01 corrigiu o `getEngineByName`, mas a linha seguinte usava `Ci.nsISearchService.CHANGE_REASON_USER`. No Firefox 155 o `nsISearchService.idl` não existe mais (o raw do arquivo na tag FIREFOX_155_0_1_RELEASE dá 404), e as razões ficam em `Services.search.CHANGE_REASON` (`USER: "user"`, conferido em `SearchService.sys.mjs`). `Ci.nsISearchService` é undefined, então dava TypeError e a troca nunca acontecia. O toast de erro mostrava isso.
+
+**Feito (`nemo/chrome/nemo-ui.js`):**
+- `nemo.set engine`: razão = `Services.search.CHANGE_REASON.USER` (ou "user"). Procura também em `getVisibleEngines()` e confere com `getDefault()` depois de trocar; se não pegou, mostra no toast qual ficou.
+- `nemo.go`: texto que não parece endereço (tem espaço, ou não tem esquema, domínio com TLD, localhost ou IP) vai direto para `getDefault().getSubmission(text)`, sem depender do keyword fixup. Endereços continuam no `fixupAndLoadURIString`.
+- Conferidos contra o fonte do 155: os `Ci.nsIClearDataService.CLEAR_*` usados existem.
+
+**Também:** o build v155.0.1.21 falhou porque `NemoStrings.h` estava em `namespace client` em vez de `gecko_w10m::client`. Corrigido na .22.
+
 ## 2026-12-02 — Interface em 6 idiomas
 
 **Pedido:** escolha do Rod: inglês + português, espanhol, russo, indonésio e alemão.
