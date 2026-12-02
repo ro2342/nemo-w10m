@@ -1,13 +1,5 @@
 # Tile / splash assets
 
-Placeholder location for the appx visual assets referenced by
-`Package.appxmanifest`. Drop real PNGs here before packaging:
-
-- `StoreLogo.png`        50x50
-- `Square44x44Logo.png`  44x44 (app list icon)
-- `Square150x150Logo.png` 150x150 (medium tile)
-- `Wide310x150Logo.png`  310x150 (wide tile)
-- `SplashScreen.png`     620x300
-
-The fox logo from the iOS project (README header image) can be resized to fill
-these. They are intentionally not committed as binaries here.
+Logo do Nemo (peixe-palhaço + globo), fundo transparente. Fonte: `nemo/nemo-logo.png` (1483x1483).
+Para regerar: redimensionar a fonte centralizada — 44/50 a 100%, 71 a 80%, tiles 150/310/wide a 62%,
+splash 620x300 a 75% (+ versões `.scale-200`). Fundo do tile/splash vem do manifest (`#1C1B22`).

@@ -1,5 +1,15 @@
 # CHANGELOG — nemo-w10m (narrativa completa)
 
+## 2026-12-02 — Logo novo
+
+**Pedido:** "mude o logo, tire o fundo desse e use esse logo" (imagem 2000x2000: peixe-palhaço em volta de um globo, fundo rosa com cantos arredondados).
+
+**Feito:**
+- Fundo rosa removido por chave de cor (matiz ~328°, saturação alta) + cantos brancos fora do quadrado arredondado; borda suavizada (min 3px + blur 1px) e despill do rosa na borda.
+- Recorte quadrado transparente 1483x1483 salvo em `nemo/nemo-logo.png` (fonte pra regerar ícones).
+- `app/GeckoW10m/Assets/*.png` regerados com o logo: 44/50 ocupando 100%, 71 a 80%, tiles 150/310/wide a 62% (fundo do tile continua `#1C1B22` do manifest), splash a 75%. Todos nos mesmos tamanhos/scale-200 de antes.
+- `Assets/README.md` atualizado.
+
 ## 2026-12-01 — Fork criado + diagnóstico inicial
 
 **Pedido:** criar fork `nemo-w10m` do `Computershik73/gecko-w10m` pra transformar a
