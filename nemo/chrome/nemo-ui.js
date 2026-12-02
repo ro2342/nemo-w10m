@@ -234,19 +234,36 @@
         "nemo.go"(msg, win) {
             const text = (msg.text || "").trim();
             if (!text) return;
-            // Firefox's own fixup: addresses open, words search with the default
-            // engine (Services.search.defaultEngine, the one picked in Settings).
-            // v155.0.1.23-25 searched by hand with openTrustedLinkIn, and pages
-            // loaded worse than with this path; back to it.
-            try {
-                win.gBrowser.fixupAndLoadURIString(text, { triggeringPrincipal: system() });
-            } catch (e) {
-                log("fixupAndLoadURIString failed (" + e + "), using uriFixup");
-                const info = Services.uriFixup.getFixupURIInfo(text,
-                    Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP);
-                win.openTrustedLinkIn(info.preferredURI.spec, "current");
-            }
-            win.gBrowser.selectedBrowser.focus();
+            // One path for both, the one that worked best on the phone (155.0.1.23):
+            // openTrustedLinkIn. Words search with the engine picked in Settings;
+            // an address is fixed up (scheme, www) and opened the same way.
+            // gBrowser.fixupAndLoadURIString left the page as it was (155.0.1.26).
+            const open = url => {
+                log("go: " + url);
+                win.openTrustedLinkIn(url, "current");
+                win.gBrowser.selectedBrowser.focus();
+                later();
+            };
+            const openAddress = () => {
+                try {
+                    const info = Services.uriFixup.getFixupURIInfo(text,
+                        Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP |
+                        Ci.nsIURIFixup.FIXUP_FLAG_FIX_SCHEME_TYPOS);
+                    open(info.preferredURI.spec);
+                } catch (e) {
+                    log("fixup failed: " + e);
+                    open("https://" + text);
+                }
+            };
+            const looksLikeAddress = !/\s/.test(text) &&
+                (/^[a-z][\w+.-]*:/i.test(text) || /^[^/?#]+\.[^/?#.]{2,}([/?#:]|$)/.test(text) ||
+                 /^localhost([/:]|$)/i.test(text) || /^\d{1,3}(\.\d{1,3}){3}([/?#:]|$)/.test(text));
+            if (looksLikeAddress) { openAddress(); return; }
+            Services.search.getDefault().then(engine => {
+                const sub = engine && engine.getSubmission(text);
+                if (sub) open(sub.uri.spec);
+                else openAddress();
+            }).catch(e => { log("search: " + e); openAddress(); });
         },
         "nemo.back"(msg, win) { if (win.gBrowser.canGoBack) win.gBrowser.goBack(); },
         "nemo.forward"(msg, win) { if (win.gBrowser.canGoForward) win.gBrowser.goForward(); },
