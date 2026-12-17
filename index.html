@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nemo para Windows 10 Mobile</title>
+<title>Nemo for Windows 10 Mobile</title>
 <style>
   html { background: #1C1B22; color: #FBFBFE; }
   body {
@@ -26,35 +26,64 @@
   a.btn.secondary { background: #42414D; }
   .note { font-size: 15px; color: #A8A8B3; margin-top: 24px; }
   .note a { color: #C9B3FF; }
+  .langs a { margin-right: 12px; display: inline-block; padding: 4px 0; }
+  .langs a.on { color: #FBFBFE; text-decoration: none; font-weight: 600; }
 </style>
 </head>
 <body>
   <h1>Nemo</h1>
-  <p class="sub">Navegador com motor Gecko (Firefox 155) para Windows 10 Mobile.
-    Versão: <span class="version" id="ver">a mais recente</span></p>
+  <p class="sub"><span data-i="0"></span>
+    <span data-i="1"></span> <span class="version" id="ver" data-i="2"></span></p>
 
   <div class="step">
-    <h2><span class="num">1</span>Certificado</h2>
-    <p>Só na primeira vez. Baixe e abra no celular para confiar no instalador.</p>
-    <a class="btn secondary" href="https://github.com/ro2342/nemo-w10m/releases/latest/download/Nemo.cer">Baixar Nemo.cer</a>
+    <h2><span class="num">1</span><span data-i="3"></span></h2>
+    <p data-i="4"></p>
+    <a class="btn secondary" href="https://github.com/ro2342/nemo-w10m/releases/latest/download/Nemo.cer" data-i="5"></a>
   </div>
 
   <div class="step">
-    <h2><span class="num">2</span>Aplicativo</h2>
-    <p>Pacote ARM, cerca de 106 MB. Instala ao lado do Gecko original.</p>
-    <a class="btn" href="https://github.com/ro2342/nemo-w10m/releases/latest/download/Nemo_ARM.appx">Baixar Nemo_ARM.appx</a>
+    <h2><span class="num">2</span><span data-i="6"></span></h2>
+    <p data-i="7"></p>
+    <a class="btn" href="https://github.com/ro2342/nemo-w10m/releases/latest/download/Nemo_ARM.appx" data-i="8"></a>
   </div>
 
-  <p class="note">Precisa de interop unlock (o app usa JIT e acesso ao sistema de arquivos).
-    Todas as versões: <a href="https://github.com/ro2342/nemo-w10m/releases">página de releases</a>.</p>
+  <p class="note"><span data-i="9"></span>
+    <span data-i="10"></span> <a href="https://github.com/ro2342/nemo-w10m/releases" data-i="11"></a>.</p>
+
+  <p class="note langs" id="langs"></p>
 
 <script>
   (function () {
+    var T = {"pt": ["Navegador com motor Gecko (Firefox 155) para Windows 10 Mobile.", "Versão:", "a mais recente", "Certificado", "Só na primeira vez. Baixe e abra no celular para confiar no instalador.", "Baixar Nemo.cer", "Aplicativo", "Pacote ARM, cerca de 106 MB. Instala ao lado do Gecko original.", "Baixar Nemo_ARM.appx", "Precisa de interop unlock (o app usa JIT e acesso ao sistema de arquivos).", "Todas as versões:", "página de releases", "Nemo para Windows 10 Mobile"], "en": ["Browser with the Gecko engine (Firefox 155) for Windows 10 Mobile.", "Version:", "latest", "Certificate", "First time only. Download it and open it on the phone to trust the installer.", "Download Nemo.cer", "App", "ARM package, about 106 MB. Installs next to the original Gecko.", "Download Nemo_ARM.appx", "Needs interop unlock (the app uses JIT and file system access).", "All versions:", "releases page", "Nemo for Windows 10 Mobile"], "es": ["Navegador con motor Gecko (Firefox 155) para Windows 10 Mobile.", "Versión:", "la más reciente", "Certificado", "Solo la primera vez. Descárgalo y ábrelo en el teléfono para confiar en el instalador.", "Descargar Nemo.cer", "Aplicación", "Paquete ARM, unos 106 MB. Se instala junto al Gecko original.", "Descargar Nemo_ARM.appx", "Requiere interop unlock (la app usa JIT y acceso al sistema de archivos).", "Todas las versiones:", "página de versiones", "Nemo para Windows 10 Mobile"], "ru": ["Браузер на движке Gecko (Firefox 155) для Windows 10 Mobile.", "Версия:", "последняя", "Сертификат", "Только в первый раз. Скачайте и откройте на телефоне, чтобы доверять установщику.", "Скачать Nemo.cer", "Приложение", "Пакет ARM, около 106 МБ. Устанавливается рядом с оригинальным Gecko.", "Скачать Nemo_ARM.appx", "Нужен interop unlock (приложение использует JIT и доступ к файловой системе).", "Все версии:", "страница релизов", "Nemo для Windows 10 Mobile"], "id": ["Peramban dengan mesin Gecko (Firefox 155) untuk Windows 10 Mobile.", "Versi:", "terbaru", "Sertifikat", "Hanya pertama kali. Unduh dan buka di ponsel agar penginstal dipercaya.", "Unduh Nemo.cer", "Aplikasi", "Paket ARM, sekitar 106 MB. Terpasang berdampingan dengan Gecko asli.", "Unduh Nemo_ARM.appx", "Memerlukan interop unlock (aplikasi memakai JIT dan akses sistem file).", "Semua versi:", "halaman rilis", "Nemo untuk Windows 10 Mobile"], "de": ["Browser mit Gecko-Engine (Firefox 155) für Windows 10 Mobile.", "Version:", "neueste", "Zertifikat", "Nur beim ersten Mal. Herunterladen und auf dem Telefon öffnen, um dem Installer zu vertrauen.", "Nemo.cer herunterladen", "App", "ARM-Paket, etwa 106 MB. Wird neben dem originalen Gecko installiert.", "Nemo_ARM.appx herunterladen", "Benötigt Interop-Unlock (die App nutzt JIT und Dateisystemzugriff).", "Alle Versionen:", "Release-Seite", "Nemo für Windows 10 Mobile"], "tr": ["Gecko motorlu (Firefox 155) Windows 10 Mobile tarayıcısı.", "Sürüm:", "en son", "Sertifika", "Yalnızca ilk seferde. Yükleyiciye güvenmek için telefonda indirip açın.", "Nemo.cer indir", "Uygulama", "ARM paketi, yaklaşık 106 MB. Orijinal Gecko'nun yanına kurulur.", "Nemo_ARM.appx indir", "Interop unlock gerekir (uygulama JIT ve dosya sistemi erişimi kullanır).", "Tüm sürümler:", "sürümler sayfası", "Windows 10 Mobile için Nemo"]};
+    var NAMES = {"pt": "Português", "en": "English", "es": "Español", "ru": "Русский", "id": "Indonesia", "de": "Deutsch", "tr": "Türkçe"};
+    var tag = ""; var ver = "";
+    function pick() {
+      var m = /[?&]lang=([a-z]+)/.exec(location.search);
+      var c = m ? m[1] : (navigator.language || navigator.userLanguage || "en");
+      c = String(c).toLowerCase().split("-")[0];
+      if (c === "in") c = "id";
+      return T[c] ? c : "en";
+    }
+    function apply(c) {
+      var els = document.querySelectorAll("[data-i]");
+      for (var i = 0; i < els.length; i++) {
+        var k = +els[i].getAttribute("data-i");
+        if (k === 2 && ver) { els[i].textContent = ver; continue; }
+        els[i].textContent = T[c][k];
+      }
+      document.documentElement.lang = c;
+      document.title = T[c][12];
+      var box = document.getElementById("langs"), h = "";
+      for (var l in NAMES) h += '<a href="?lang=' + l + '"' + (l === c ? ' class="on"' : "") + ">" + NAMES[l] + "</a>";
+      box.innerHTML = h;
+    }
+    var cur = pick();
+    apply(cur);
     try {
       var x = new XMLHttpRequest();
       x.open("GET", "https://api.github.com/repos/ro2342/nemo-w10m/releases/latest");
       x.onload = function () {
-        try { document.getElementById("ver").textContent = JSON.parse(x.responseText).tag_name; } catch (e) {}
+        try { ver = JSON.parse(x.responseText).tag_name; document.getElementById("ver").textContent = ver; } catch (e) {}
       };
       x.send();
     } catch (e) {}
