@@ -1012,6 +1012,53 @@
         onContentBlockingEvent() {},
     };
 
+    // ---- background tabs: free memory before the phone kills the app ----------
+    // Single process, so Firefox never unloads a tab on its own (the engine
+    // notes say so) and three news pages with ads are enough to pass the phone's
+    // limit. Nemo discards the tabs nobody is looking at, like Fenix: the tab
+    // stays in the tray and reloads when it is opened again.
+    //  * pref nemo.tabs.maxLoaded (default 3, 0 = never): that many tabs stay loaded, the selected one
+    //    and the most recently used others; older ones are discarded;
+    //  * a memory-pressure notice from the phone discards one more, oldest first.
+    // Tabs that play sound and sites pinned to Start are left alone.
+    const discardable = (win, tab) => {
+        try {
+            return !tab.selected && !appOf(tab) && !tab.hasAttribute("pending") &&
+                !tab.soundPlaying && !!tab.linkedBrowser && !!tab.linkedBrowser.currentURI &&
+                tab.linkedBrowser.currentURI.spec !== "about:blank";
+        } catch (e) { return false; }
+    };
+    const discardOldest = (win, keep) => {
+        const live = win.gBrowser.tabs.filter(t => !appOf(t) && !t.hasAttribute("pending"));
+        const cands = live.filter(t => discardable(win, t))
+            .sort((a, b) => (a.lastAccessed || 0) - (b.lastAccessed || 0));
+        let dropped = 0;
+        while (cands.length && live.length - dropped > keep) {
+            const t = cands.shift();
+            let ok = false;
+            try { ok = win.gBrowser.discardBrowser(t, true); } catch (e) { log("discard: " + e); }
+            log("discard tab " + (ok ? "ok" : "refused") + ": " + (t.label || ""));
+            if (!ok) continue;
+            dropped++;
+        }
+        return dropped;
+    };
+    const capLoadedTabs = win => {
+        const max = Services.prefs.getIntPref("nemo.tabs.maxLoaded", 3);
+        if (max > 0) discardOldest(win, max);
+    };
+    Services.obs.addObserver({
+        observe(subject, topic, data) {
+            const win = browserWindow();
+            if (!win || !/^low-memory/.test(data || "")) return;
+            if (!Services.prefs.getIntPref("nemo.tabs.maxLoaded", 3)) return;
+            // One per notice (they repeat every 30 s while memory stays critical);
+            // the selected tab is never touched, so one tab always stays.
+            const live = win.gBrowser.tabs.filter(t => !appOf(t) && !t.hasAttribute("pending")).length;
+            discardOldest(win, Math.max(1, live - 1));
+        }
+    }, "memory-pressure");
+
     const watch = win => {
         if (win.document.location.href !== "chrome://browser/content/browser.xhtml") return;
         applyNative(win);
@@ -1021,6 +1068,9 @@
             tc.addEventListener(name, () => { refreshBookmark(); later(); });
         }
         tc.addEventListener("TabClose", e => thumbs.delete(tabId(e.target)));
+        for (const name of ["TabSelect", "TabOpen"]) {
+            tc.addEventListener(name, () => win.setTimeout(() => { try { capLoadedTabs(win); } catch (e) { log("cap tabs: " + e); } }, 1500));
+        }
         // A page that finished loading gets a fresh thumbnail.
         win.gBrowser.addTabsProgressListener({
             onStateChange(browser, webProgress, request, flags) {

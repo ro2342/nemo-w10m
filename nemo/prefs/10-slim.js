@@ -68,3 +68,8 @@ pref("gecko.video.max-framerate", 30);
 // - H.264 decoder without low-latency mode, which can put frames out in the
 //   wrong order (the "old frame" flash). Costs nothing for playback.
 pref("media.wmf.low-latency.enabled", false);
+
+// Background tabs: keep this many tabs loaded (the selected one included), discard
+// the older ones (they reload when opened). 0 = never discard. Added for a
+// report of the app closing after 2-3 news articles in new tabs.
+pref("nemo.tabs.maxLoaded", 3);
