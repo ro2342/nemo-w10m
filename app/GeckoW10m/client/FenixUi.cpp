@@ -1499,6 +1499,11 @@ struct FenixUi::Impl {
       Choices(Tr(L"Mecanismo de pesquisa"), opts, engine, [this](std::wstring const& v) {
         SetPref(L"engine", JsonValue::CreateStringValue(hstring(v)));
       });
+      if (opts.empty()) {
+        // Never leave the page blank: say why, with the real error when there is one.
+        std::wstring err(s.GetNamedString(L"engineError", L""));
+        settingsBody.Children().Append(SettingRow(Tr(L"Nenhum mecanismo disponível"), err, []() {}));
+      }
       return;
     }
     if (settingsPage == L"theme") {

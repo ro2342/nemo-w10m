@@ -706,17 +706,33 @@
     };
 
     const sendSettings = async () => {
-        let engines = [], engine = "";
+        let engines = [], engine = "", engineError = "";
+        // Each step on its own: one failure (e.g. getDefault) must not wipe the list.
+        // Reported case: list came back empty and Settings > Search engine opened blank.
         try {
             await Services.search.init();
-            engines = (await Services.search.getVisibleEngines()).map(e => e.name);
+        } catch (e) {
+            engineError = String(e);
+            log("search init: " + e);
+        }
+        for (const getter of ["getVisibleEngines", "getAppProvidedEngines", "getEngines"]) {
+            if (engines.length) break;
+            try {
+                engines = (await Services.search[getter]()).map(e => e.name);
+            } catch (e) {
+                engineError = engineError || String(e);
+                log("search " + getter + ": " + e);
+            }
+        }
+        try {
             engine = (await Services.search.getDefault()).name;
         } catch (e) {
-            log("search engines: " + e);
+            log("search default: " + e);
         }
+        if (!engines.length) log("search engines: none found (" + engineError + ")");
         send({
             op: "nemo.settingsdata",
-            engines, engine,
+            engines, engine, engineError,
             tracking: Services.prefs.getStringPref("browser.contentblocking.category", "standard"),
             fontScale: Services.prefs.getIntPref("font.size.systemFontScale", 100),
             alwaysPrivate: Services.prefs.getBoolPref("browser.privatebrowsing.autostart", false),

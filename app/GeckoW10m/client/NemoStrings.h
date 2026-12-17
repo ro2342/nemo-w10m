@@ -80,6 +80,7 @@ inline const std::unordered_map<std::wstring_view, Row>& Strings() {
     {L"Escuro", {L"Dark", L"Oscuro", L"Тёмная", L"Gelap", L"Dunkel"}},
     {L"Seguir o celular", {L"Follow phone", L"Igual que el teléfono", L"Как в системе", L"Ikuti ponsel", L"Wie das Telefon"}},
     {L"Mecanismo de pesquisa", {L"Search engine", L"Buscador", L"Поисковая система", L"Mesin pencari", L"Suchmaschine"}},
+    {L"Nenhum mecanismo disponível", {L"No search engine available", L"Ningún buscador disponible", L"Нет доступных поисковых систем", L"Tidak ada mesin pencari", L"Keine Suchmaschine verfügbar"}},
     {L"Tema", {L"Theme", L"Tema", L"Тема", L"Tema", L"Design"}},
     {L"Tamanho do texto", {L"Text size", L"Tamaño del texto", L"Размер текста", L"Ukuran teks", L"Textgröße"}},
     {L"Proteção contra rastreamento", {L"Tracking protection", L"Protección contra rastreo", L"Защита от отслеживания", L"Perlindungan pelacakan", L"Schutz vor Aktivitätenverfolgung"}},
