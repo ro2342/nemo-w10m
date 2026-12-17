@@ -56,3 +56,15 @@ pref("browser.ping-centre.telemetry", false);
 pref("browser.sessionstore.interval", 60000);
 pref("browser.places.speculativeConnect.enabled", false);
 pref("network.http.speculative-parallel-limit", 0);
+
+// Video flicker/shake on Lumias (feature level 9_3, report from a user).
+// The engine's own fixes ship in upstream v155.0.1.186; these are the safe
+// A/B-kit switches on top (docs/w10m-ab-kit.md), applied together because the
+// reporter cannot A/B them one by one:
+// - 720p at 30 fps ceiling on every phone (upstream only applies it on <=1.5 GB
+//   phones; the software-composited 9_3 path drops frames above it).
+pref("gecko.video.max-height", 720);
+pref("gecko.video.max-framerate", 30);
+// - H.264 decoder without low-latency mode, which can put frames out in the
+//   wrong order (the "old frame" flash). Costs nothing for playback.
+pref("media.wmf.low-latency.enabled", false);
