@@ -69,7 +69,7 @@ Windows can't replace Nemo's files while Nemo is still running, or while the ins
 
 | Part | Languages |
 |---|---|
-| **Nemo's own interface** (toolbar, menu, tabs, settings, extensions screens) | **English, Portuguese, Spanish, Russian, Indonesian and German**, picked from the phone's first language. Any other language falls back to English. |
+| **Nemo's own interface** (toolbar, menu, tabs, settings, extensions screens) | **English, Portuguese, Spanish, Russian, Indonesian, German and Turkish**, picked from the phone's first language. Any other language falls back to English. |
 | **Firefox's internal pages and dialogs** (about: pages, downloads, prompts) | Follows the phone's first language. Nemo installs the matching Firefox language pack from addons.mozilla.org on first run. |
 | **Websites** | Receive the phone's language list (`Accept-Language`). |
 

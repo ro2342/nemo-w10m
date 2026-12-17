@@ -266,18 +266,18 @@
     // Toast text in the interface language the shell picked (hello.uiLang).
     let uiLang = "en";
     const TOASTS = {
-        engineSet:   { pt: "Pesquisa padrão: ", en: "Default search: ", es: "Búsqueda predeterminada: ", ru: "Поиск по умолчанию: ", id: "Pencarian bawaan: ", de: "Standardsuche: " },
-        engineFail:  { pt: "Não deu pra trocar: ", en: "Couldn't change it: ", es: "No se pudo cambiar: ", ru: "Не удалось изменить: ", id: "Gagal mengubah: ", de: "Konnte nicht geändert werden: " },
-        dataCleared: { pt: "Dados apagados", en: "Data deleted", es: "Datos eliminados", ru: "Данные удалены", id: "Data dihapus", de: "Daten gelöscht" },
-        fetchFail:   { pt: "Não deu pra buscar a extensão: ", en: "Couldn't get the extension: ", es: "No se pudo obtener la extensión: ", ru: "Не удалось получить расширение: ", id: "Gagal mengambil ekstensi: ", de: "Erweiterung konnte nicht geladen werden: " },
-        installing:  { pt: "Instalando ", en: "Installing ", es: "Instalando ", ru: "Установка: ", id: "Memasang ", de: "Wird installiert: " },
-        extension:   { pt: "Extensão", en: "Extension", es: "Extensión", ru: "Расширение", id: "Ekstensi", de: "Erweiterung" },
-        installed:   { pt: " instalada", en: " installed", es: " instalada", ru: " установлено", id: " terpasang", de: " installiert" },
-        installFail: { pt: "Falha ao instalar: ", en: "Install failed: ", es: "Error al instalar: ", ru: "Ошибка установки: ", id: "Gagal memasang: ", de: "Installation fehlgeschlagen: " },
-        downloading: { pt: "Baixando ", en: "Downloading ", es: "Descargando ", ru: "Загрузка: ", id: "Mengunduh ", de: "Wird heruntergeladen: " },
-        downloaded:  { pt: "Download concluído: ", en: "Download complete: ", es: "Descarga completada: ", ru: "Загружено: ", id: "Unduhan selesai: ", de: "Download abgeschlossen: " },
-        pinFail:     { pt: "Não deu para fixar esta página", en: "Couldn't pin this page", es: "No se pudo anclar esta página", ru: "Не удалось закрепить страницу", id: "Gagal menyematkan halaman ini", de: "Seite konnte nicht angeheftet werden" },
-        downloadFail:{ pt: "Falha no download: ", en: "Download failed: ", es: "Error en la descarga: ", ru: "Ошибка загрузки: ", id: "Unduhan gagal: ", de: "Download fehlgeschlagen: " },
+        engineSet:   { pt: "Pesquisa padrão: ", en: "Default search: ", es: "Búsqueda predeterminada: ", ru: "Поиск по умолчанию: ", id: "Pencarian bawaan: ", de: "Standardsuche: ", tr: "Varsayılan arama: " },
+        engineFail:  { pt: "Não deu pra trocar: ", en: "Couldn't change it: ", es: "No se pudo cambiar: ", ru: "Не удалось изменить: ", id: "Gagal mengubah: ", de: "Konnte nicht geändert werden: ", tr: "Değiştirilemedi: " },
+        dataCleared: { pt: "Dados apagados", en: "Data deleted", es: "Datos eliminados", ru: "Данные удалены", id: "Data dihapus", de: "Daten gelöscht", tr: "Veriler silindi" },
+        fetchFail:   { pt: "Não deu pra buscar a extensão: ", en: "Couldn't get the extension: ", es: "No se pudo obtener la extensión: ", ru: "Не удалось получить расширение: ", id: "Gagal mengambil ekstensi: ", de: "Erweiterung konnte nicht geladen werden: ", tr: "Uzantı alınamadı: " },
+        installing:  { pt: "Instalando ", en: "Installing ", es: "Instalando ", ru: "Установка: ", id: "Memasang ", de: "Wird installiert: ", tr: "Yükleniyor: " },
+        extension:   { pt: "Extensão", en: "Extension", es: "Extensión", ru: "Расширение", id: "Ekstensi", de: "Erweiterung", tr: "Uzantı" },
+        installed:   { pt: " instalada", en: " installed", es: " instalada", ru: " установлено", id: " terpasang", de: " installiert", tr: " yüklendi" },
+        installFail: { pt: "Falha ao instalar: ", en: "Install failed: ", es: "Error al instalar: ", ru: "Ошибка установки: ", id: "Gagal memasang: ", de: "Installation fehlgeschlagen: ", tr: "Yükleme başarısız: " },
+        downloading: { pt: "Baixando ", en: "Downloading ", es: "Descargando ", ru: "Загрузка: ", id: "Mengunduh ", de: "Wird heruntergeladen: ", tr: "İndiriliyor: " },
+        downloaded:  { pt: "Download concluído: ", en: "Download complete: ", es: "Descarga completada: ", ru: "Загружено: ", id: "Unduhan selesai: ", de: "Download abgeschlossen: ", tr: "İndirme tamamlandı: " },
+        pinFail:     { pt: "Não deu para fixar esta página", en: "Couldn't pin this page", es: "No se pudo anclar esta página", ru: "Не удалось закрепить страницу", id: "Gagal menyematkan halaman ini", de: "Seite konnte nicht angeheftet werden", tr: "Bu sayfa sabitlenemedi" },
+        downloadFail:{ pt: "Falha no download: ", en: "Download failed: ", es: "Error en la descarga: ", ru: "Ошибка загрузки: ", id: "Unduhan gagal: ", de: "Download fehlgeschlagen: ", tr: "İndirme başarısız: " },
     };
     const t = key => TOASTS[key][uiLang] || TOASTS[key].en;
 
